@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'">
+<canvas width="256" height="256"></canvas>
+<script>
+window.bootError = "";
+window.onerror = (message, source, line, column) => {
+    window.bootError ||= message + " (" + line + ", " + column + ")";
+};
+</script>
+<script>/*ORIGINAL*/</script>
+<script>/*ANIMALS*/</script>
+<script>/*SOUNDS*/</script>
+<script>/*AUDIO*/</script>
+<script>
+"use strict";
+const canvas = document.querySelector("canvas");
+const ctx = canvas.getContext("2d");
+CatRig.coat = "black";
+CatClips.animal = "cat";
+window.renderCat = data => {
+    const {name, ms, direction, coat} = data;
+    if (CatRig.coat !== coat) {
+        CatRig.coat = coat;
+        CatClips.animal = CatRig.animal;
+        if (!data.preview) mV.swap();
+    }
+    const clip = CatClips.clips[name];
+    const phase = ms / (1000 * clip.duration);
+    const t = clip.loop ? phase % 1 : Math.min(1, phase);
+    const yaw = direction * Math.PI / 2;
+    const pose = clip.pose(t, yaw);
+    pose.root.yaw += yaw;
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.save();
+    CatRig.draw(ctx, pose, {
+        x: 128, y: 201, scale: 1.55 * (CatRig.ANIMALS[CatRig.animal].scale || 1), coat,
+        shadow: false, view: [0, 0, 256, 256]
+    });
+    ctx.restore();
+    if (!data.preview) {
+        try { react(data,clip,t); } catch (err) { console.warn(err); }
+    }
+    return canvas.toDataURL("image/png");
+};
+window.petPortrait = coat => {
+    const saved = CatRig.coat;
+    try {
+        return window.renderCat({name:"idle",ms:0,direction:-0.7,coat,preview:true});
+    } finally {
+        CatRig.coat = saved;
+        CatClips.animal = CatRig.animal;
+    }
+};
+try { mV.start(); } catch (err) { console.warn(err); }
+</script>

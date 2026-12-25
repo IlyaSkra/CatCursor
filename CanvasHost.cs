@@ -1,0 +1,121 @@
+using System;
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Media.Imaging;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+
+sealed partial class Cat
+{
+    readonly WebView2 browser = new() { Width=1, Height=1, Visibility=Visibility.Hidden };
+    bool busy, ready, closed, failed;
+    long sent;
+    string stage = "Загрузка встроенной страницы";
+    ulong? localNavigation;
+
+    static string Resource(string name)
+    {
+        using var stream = typeof(Cat).Assembly.GetManifestResourceStream(name)
+            ?? throw new FileNotFoundException(name);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    void Fail(string message)
+    {
+        if (closed || failed) return;
+        failed = true;
+        timer.Stop();
+        MessageBox.Show(message, "CatCursor");
+        Close();
+    }
+
+    async void StartCanvas(object sender, RoutedEventArgs args)
+    {
+        Loaded -= StartCanvas;
+        try
+        {
+            var path = Path.Combine(Environment.GetFolderPath(
+                Environment.SpecialFolder.LocalApplicationData), "CatCursor", "WebView2");
+            var options = new CoreWebView2EnvironmentOptions(
+                "--autoplay-policy=no-user-gesture-required");
+            var env = await CoreWebView2Environment.CreateAsync(null,path,options);
+            if (closed) return;
+            await browser.EnsureCoreWebView2Async(env);
+            if (closed) return;
+            var core = browser.CoreWebView2;
+            core.Settings.AreHostObjectsAllowed = false;
+            core.Settings.AreDevToolsEnabled = false;
+            core.Settings.AreDefaultContextMenusEnabled = false;
+            core.NewWindowRequested += (_, e) => e.Handled = true;
+            core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
+            core.NavigationStarting += (_, e) => {
+                // Only the initial NavigateToString document may load.
+                if (localNavigation.HasValue || e.IsRedirected)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+                localNavigation = e.NavigationId;
+            };
+            core.NavigationCompleted += (_, e) => {
+                if (closed || failed || e.NavigationId != localNavigation) return;
+                if (!e.IsSuccess)
+                {
+                    string reason = e.WebErrorStatus.ToString();
+                    Dispatcher.InvokeAsync(() => Fail("Загрузка Canvas: " + reason));
+                    return;
+                }
+                stage = "Получение первого кадра";
+                ready = true;
+                lastAction = clock.ElapsedMilliseconds;
+                Dispatcher.InvokeAsync(LoadPortraits);
+            };
+            core.ProcessFailed += (_, e) => {
+                string reason = e.ProcessFailedKind.ToString();
+                Dispatcher.InvokeAsync(() => Fail("WebView2: " + reason));
+            };
+            core.NavigateToString(Resource("Canvas.html")
+                .Replace("/*ORIGINAL*/",Resource("Original.js"))
+                .Replace("/*ANIMALS*/",Resource("Animals.js"))
+                .Replace("/*SOUNDS*/",Resource("Voices.js"))
+                .Replace("/*AUDIO*/",Resource("Audio.js")));
+            sent = clock.ElapsedMilliseconds;
+            timer.Start();
+        }
+        catch (Exception ex) { Fail(ex.Message); }
+    }
+
+    async void SendFrame(long now)
+    {
+        if (closed || failed || busy || now - sent < (pose == "sleep" ? 80 : 30)) return;
+        sent = now;
+        busy = true;
+        try
+        {
+            var state = JsonSerializer.Serialize(
+                new { name=pose, ms=now-started, direction, id=serial, sound, soft, coat });
+            var result = await browser.CoreWebView2.ExecuteScriptAsync(
+                "(() => { try { return window.bootError || window.renderCat(" + state +
+                "); } catch (err) { return String(err.stack || err); } })()");
+            if (closed || failed) return;
+            string data = JsonSerializer.Deserialize<string>(result)
+                ?? throw new InvalidDataException("Canvas не вернул изображение.");
+            const string prefix = "data:image/png;base64,";
+            if (!data.StartsWith(prefix, StringComparison.Ordinal))
+                throw new InvalidDataException(data);
+            using var input = new MemoryStream(Convert.FromBase64String(data[prefix.Length..]));
+            var frame = new BitmapImage();
+            frame.BeginInit();
+            frame.CacheOption = BitmapCacheOption.OnLoad;
+            frame.StreamSource = input;
+            frame.EndInit();
+            frame.Freeze();
+            image.Source = frame;
+            stage = "Обновление кадров";
+            busy = false;
+        }
+        catch (Exception ex) { Fail(stage + " (" + pose + "): " + ex.Message); }
+    }
+}

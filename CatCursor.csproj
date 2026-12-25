@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <EmbeddedResource Include="Original.js" LogicalName="Original.js" />
+    <EmbeddedResource Include="Canvas.html" LogicalName="Canvas.html" />
+    <EmbeddedResource Include="Animals.js" LogicalName="Animals.js" />
+    <EmbeddedResource Include="Voices.js" LogicalName="Voices.js" />
+    <EmbeddedResource Include="Audio.js" LogicalName="Audio.js" />
+  </ItemGroup>
+</Project>
