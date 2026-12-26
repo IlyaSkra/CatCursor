@@ -1,0 +1,56 @@
+name: Publish CatCursor 5.4 once
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-catcursor-5-4-once.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'IlyaSkra/CatCursor' && github.event.before == '5291dafbe304d3f738cfe7a4ea83f68271eca1ab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify existing packages and publish v5.4.0
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: '5291dafbe304d3f738cfe7a4ea83f68271eca1ab'
+        run: |
+          set -euo pipefail
+          files=(CatCursor-5.4-Windows-Lite.exe CatCursor-5.4-Linux.deb CatCursor-5.4-macOS.zip)
+          for file in "${files[@]}" SHA256SUMS.txt; do
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/downloads/$file?ref=$SOURCE" > "$file"
+          done
+          sha256sum --check --strict SHA256SUMS.txt
+          cat > notes.md <<'NOTES'
+          ## Что я добавил
+          
+          - Перевёл интерфейс на английский. По умолчанию CatCursor выбирает язык системы. Переключить его можно в «Настройки → Язык».
+          - Добавил ползунок прозрачности и отдельный выключатель звука лап.
+          - Сократил перерисовку в покое. В Windows убрал лишние перемещения окна и передачу кадров, когда питомец скрыт за настройками.
+          
+          **Windows x64** — для Lite нужны [.NET Desktop Runtime 8 x64](https://dotnet.microsoft.com/download/dotnet/8.0) и [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). Если раньше ставил CatCursor через установщик, сначала удали его в параметрах Windows. Имена и наряды сохранятся.
+          
+          **Linux Mint / Ubuntu** — открой пакет `.deb` в менеджере приложений. Нужен сеанс X11 с композитным менеджером.
+          
+          **macOS 13+** — распакуй ZIP и перенеси CatCursor.app в «Программы». Приложение не подписано, macOS может заблокировать запуск.
+          
+          <details>
+          <summary>English</summary>
+          
+          ## What's new
+          
+          - I added English. CatCursor uses your system language by default. Choose **Settings → Language** to switch manually.
+          - I added an opacity slider and a separate switch for paw sounds.
+          - I reduced redraws while the pet rests. On Windows I also skipped unnecessary window moves and stopped sending frames while the settings window hides the pet.
+          
+          **Windows x64** — Lite requires [.NET Desktop Runtime 8 x64](https://dotnet.microsoft.com/download/dotnet/8.0) and [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). If you used the installer before, uninstall the previous version in Windows Settings. Pet names and outfits are kept.
+          
+          **Linux Mint / Ubuntu** — open the `.deb` in your package manager. Requires a composited X11 session.
+          
+          **macOS 13+** — unzip and drag CatCursor.app to Applications. The app is unsigned and macOS may block it.
+          
+          </details>
+          NOTES
+          gh release create v5.4.0 "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$SOURCE" --title 'CatCursor 5.4' --notes-file notes.md --latest
