@@ -1,0 +1,31 @@
+CatCursor 5.4 · macOS · Preview
+
+Unzip the archive and drag CatCursor.app to Applications. Requires macOS 13+.
+This build is unsigned and not notarized. macOS may block it.
+Minimize the window to keep the pet visible. Close the window to quit.
+Under Settings → Language, choose System default, English or Русский.
+Hold Shift and drag to move your pet. The system pointer stays in place.
+Untested on macOS.
+
+CatCursor 5.4 · macOS · предварительная версия
+
+Распакуйте ZIP через Finder, перенесите CatCursor.app в «Программы»
+и откройте приложение. Оно рассчитано на macOS 13 и новее.
+Для запуска используются системные JavaScript for Automation, AppKit и WebKit.
+Node.js, Windows, .NET и WebView2 не нужны.
+
+Эта сборка без подписи Developer ID и нотариального заверения Apple.
+macOS может заблокировать запуск. Не отключайте защиту системы.
+Если запуск не удался, сохраните текст сообщения и версию macOS.
+
+Внутри активного окна настроек питомец виден на подоконнике.
+Чтобы увидеть его на рабочем столе, выведите мышь за окно или сверните окно.
+Shift и движение по спинке — погладить. Shift и левая кнопка — перенести.
+Короткие щелчки иногда пропускаются. Звук зависит от настроек WebKit.
+Кнопка «Выйти» в настройках или закрытие окна завершает работу.
+Системная стрелка остаётся прежней. Импорт .cur, трей Windows и настройка
+скрытия в полноэкранном режиме в эту сборку не входят.
+
+Для удаления закройте приложение и перенесите его в корзину.
+Настройки остаются в ~/Library/Application Support/CatCursor/settings.json.
+Версия подготовлена на Windows без запуска на Mac.

@@ -79,7 +79,7 @@ sealed partial class Cat
         for(int i=0;i<tabs.Length;i++)
         {
             int target=i;
-            var b=tabs[i]=new Button { Content=TabTitles[i],FontSize=15,FontWeight=FontWeights.Medium,
+            var b=tabs[i]=new Button { Content=T(TabTitles[i]),FontSize=15,FontWeight=FontWeights.Medium,
                 BorderThickness=new Thickness(0,0,0,3),Background=Brushes.Transparent,
                 Margin=new Thickness(9,2,9,0),Padding=new Thickness(2,0,2,0), Cursor=Cursors.Hand };
             b.Click+=(_,_)=>SelectTab(target);
@@ -87,9 +87,10 @@ sealed partial class Cat
         }
         void Caption(string glyph,string hint,Action action)
         {
-            var b=new Button { Content=glyph,ToolTip=hint, Width=40,Foreground=BrushOf("#F6F0EA"),
+            var b=new Button { Content=glyph,ToolTip=T(hint), Width=40,Foreground=BrushOf("#F6F0EA"),
                 Background=Brushes.Transparent,BorderThickness=new Thickness(0),FontFamily=new FontFamily("Segoe MDL2 Assets"),
                 FontSize=12 };
+            captions[b]=hint;
             b.Click+=(_,_)=>action();
             DockPanel.SetDock(b,Dock.Right);
             bar.Children.Add(b);
@@ -121,7 +122,7 @@ sealed partial class Cat
     void SyncPanel()
     {
         if(roomReady && !closed) Post(new { type="state",state=Snapshot(),tab,
-            pointerStyle,pointerMessage,error=settingsError });
+            pointerStyle,pointerMessage,error=settingsError,systemLanguage });
     }
 
     async void OpenRoom(object sender,RoutedEventArgs args)
@@ -152,7 +153,7 @@ sealed partial class Cat
                 if(closed) return;
                 if(!e.IsSuccess) {
                     string why=e.WebErrorStatus.ToString();
-                    Dispatcher.InvokeAsync(()=>Fail("Окно CatCursor: "+why));
+                    Dispatcher.InvokeAsync(()=>Fail(T("Окно CatCursor: ")+why));
                     return;
                 }
                 roomReady=true;
@@ -173,9 +174,10 @@ sealed partial class Cat
                 .Replace("/*ORIGINAL*/",Resource("Original.js"))
                 .Replace("/*ANIMALS*/",Resource("Animals.js"))
                 .Replace("/*WARDROBE*/",Resource("Wardrobe.js"))
+                .Replace("/*LANGUAGE*/",Resource("Language.js").Replace("/*ENGLISH*/",Resource("English.json")))
                 .Replace("/*PANEL*/",Resource("Room.js")));
         }
-        catch(Exception ex) { Fail("Окно CatCursor: "+ex.Message); }
+        catch(Exception ex) { Fail(T("Окно CatCursor: ")+ex.Message); }
     }
 
     void HandlePanel(string message)
@@ -197,6 +199,7 @@ sealed partial class Cat
                 if(tab==2 && panel?.IsVisible==true) ChangePointer(key);
                 return;
             case "settings":
+                ReadLanguage(m);
                 petSize=Number(m,"size",petSize,80,208);
                 Width=Height=petSize;
                 SleepAfter=Number(m,"seconds",SleepAfter/1000,6,60)*1000;
@@ -205,6 +208,7 @@ sealed partial class Cat
                 SetMode(ReadText(m,"mode",mode));
                 volume=Number(m,"volume",volume,0,100);
                 weather=ValidWeather(ReadText(m,"weather",weather));
+                ReadPetOptions(m);
                 foreach(var (field,index) in new[]{("hideFull",0),("sound",1)})
                     if(m.TryGetProperty(field,out var toggle) && toggle.ValueKind is JsonValueKind.True or JsonValueKind.False)
                         switches[index].Checked=toggle.GetBoolean();

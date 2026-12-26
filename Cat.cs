@@ -23,6 +23,7 @@ sealed partial class Cat : Window
     long lastAction, started, previous;
     int buttons;
     double x, y;
+    int lastX=int.MinValue,lastY=int.MinValue;
     System.Drawing.Point pointer;
 
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
@@ -47,6 +48,7 @@ sealed partial class Cat : Window
 
     void Play(string name, int duration, bool quiet = false)
     {
+        jumping=false;
         pose = name;
         soft = quiet;
         started = lastAction = clock.ElapsedMilliseconds;
@@ -64,6 +66,9 @@ sealed partial class Cat : Window
         Topmost = true;
         Width = Height = petSize;
         Content = new Grid { Children = { browser, image } };
+        PreviewMouseLeftButtonDown+=Grab;
+        PreviewMouseLeftButtonUp+=(_,e)=>{ if(carrying) { ReleasePet(true); e.Handled=true; } };
+        LostMouseCapture+=(_,_)=>ReleasePet(true);
         Loaded += StartCanvas;
         Loaded += (_, _) => ShowPanel();
         timer.Tick += (_, _) => {
@@ -103,6 +108,7 @@ sealed partial class Cat : Window
         };
         tray.MouseClick += (_, args) => { if (args.Button == Forms.MouseButtons.Left) ShowPanel(); };
         RestoreOptions();
+        RefreshLanguage();
     }
 
     void UpdateCat()
@@ -110,36 +116,43 @@ sealed partial class Cat : Window
         long now = clock.ElapsedMilliseconds;
         if ((!ready || busy) && now-sent > 15000)
         {
-            Fail("WebView2 не ответил за 15 с. Этап: " + stage + " (" + pose + ").");
+            Fail(T("WebView2 не ответил за 15 с. Этап: ") + T(stage) + " (" + pose + ").");
             return;
         }
         if (!ready) return;
         var pos = Forms.Cursor.Position;
-        if (PauseForFullscreen(now,pos)) return;
+        if (PauseForFullscreen(now,pos)) { ReleasePet(false); EnableGrab(false); return; }
         int w = (int)Math.Round(petSize * VisualTreeHelper.GetDpi(this).DpiScaleX);
         int down = (GetAsyncKeyState(1) < 0 ? 1 : 0) | (GetAsyncKeyState(2) < 0 ? 2 : 0)
             | (GetAsyncKeyState(4) < 0 ? 4 : 0);
         int pressed = down & ~buttons;
-        bool inPanel = choosingFile || PointerInsidePanel(pos);
-        image.Opacity = inPanel ? 0 : 1;
-        bool press = pressed != 0 && !inPanel;
+        bool inPanel = !carrying && (choosingFile || PointerInsidePanel(pos));
+        MovePet(pos,w,now,down,inPanel);
+        image.Opacity = inPanel ? 0 : opacity/100.0;
+        bool press = pressed != 0 && !inPanel && !carrying;
         buttons = down;
-        bool hold = !inPanel && PetGesture(pos,w,now,down);
+        bool hold = carrying || (!inPanel && PetGesture(pos,w,now,down));
         if (press) strikeAt = pos;
         if (press && (down >= 3)) Play("pawBoth",520);
         else if (press) Play(pressed == 1 ? "pawLeft" : "pawRight",420);
-        else if ((pose == "sleep" || pose == "lieDown") && pos != pointer) Play("wake",2800);
+        else if ((pose == "sleep" || pose == "lieDown") && pos != pointer && !hold) Play("wake",2800);
         if (pos != pointer || down != 0 || hold || inPanel) lastAction = now;
+        Hunt(pos,w,now,hold || inPanel || placed || down!=0 || wasInPanel || previous==0);
         FollowPointer(pos,w,now,hold,inPanel,press);
+        LookAt(pos,w,now);
         previous = now;
         pointer = pos;
-        SetWindowPos(hwnd, IntPtr.Zero, (int)Math.Round(x), (int)Math.Round(y), 0, 0, 0x15);
+        int left=(int)Math.Round(x),top=(int)Math.Round(y);
+        if(!inPanel && (left!=lastX || top!=lastY) &&
+           SetWindowPos(hwnd, IntPtr.Zero, left, top, 0, 0, 0x15))
+        { lastX=left; lastY=top; }
         SendFrame(Math.Max(now,started));
     }
 
     protected override void OnClosed(EventArgs e)
     {
         closed = true;
+        ReleasePet(false);
         FlushOptions();
         RestorePointer();
         panel?.Close();

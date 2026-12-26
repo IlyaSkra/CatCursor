@@ -1,0 +1,36 @@
+CatCursor 5.4 · Linux · Preview
+
+Open the .deb with the package manager on Ubuntu 24.04 or Linux Mint 22
+in a composited X11 session. The package manager may fetch GTK and WebKitGTK.
+Launch CatCursor from the application menu. Minimize to keep the pet visible.
+Close the window to quit. Under Settings → Language, choose System default,
+English or Русский. Hold Shift and drag to move your pet.
+No system cursor replacement or Wayland support. Untested on Linux.
+
+CatCursor 5.4 · Linux · предварительная версия
+
+Я перенёс питомцев, гардероб, анимации, звуки и поведение из версии 5.3.
+Для этой сборки нужен графический сеанс X11 с композитным менеджером.
+Ориентир — Linux Mint 22 Cinnamon и Ubuntu 24.04 с Xorg.
+В сеансе Wayland эта версия не работает.
+
+Откройте пакет .deb в менеджере приложений. Если файл открылся как архив,
+перейдите в папку с пакетом и выполните
+sudo apt install ./CatCursor-5.4-Linux.deb
+
+Менеджер пакетов может запросить доступ в интернет для установки GTK 3,
+WebKitGTK 4.1 и модулей Python из репозиториев дистрибутива.
+Сам CatCursor работает локально. Node.js и .NET для запуска не нужны.
+
+Найдите CatCursor в меню приложений или введите catcursor в терминале.
+Если мышь внутри активного окна настроек, виден только питомец на подоконнике.
+Выведите мышь за окно или сверните его. Закрытие окна завершает работу.
+Shift и движение по спинке — погладить. Shift и левая кнопка — перенести.
+При быстром щелчке реакция может быть пропущена. Звук зависит от WebKit и
+доступных аудиокодеков. Глобальная замена стрелки, трей Windows и настройка
+скрытия в полноэкранном режиме в эту сборку не входят.
+
+Удалить пакет можно через менеджер приложений или командой
+sudo apt remove catcursor
+Настройки останутся в ~/.config/catcursor/settings.json, если XDG_CONFIG_HOME
+не изменён. Версия подготовлена на Windows без запуска в Linux.

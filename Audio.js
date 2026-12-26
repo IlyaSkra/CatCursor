@@ -13,7 +13,7 @@ return {meow:J, paw:D, change:U, frame:k, start:W, swap:N,
 };
 })();
 let lastId=-1, lastName="", hit=false, enabled=true;
-function react({id,name,sound,soft},clip,t) {
+function react({id,name,sound,soft,pawSounds=true},clip,t) {
     if(enabled!==sound) { enabled=sound; mV.enable(sound); }
     if(id!==lastId) {
         lastId=id;
@@ -24,7 +24,7 @@ function react({id,name,sound,soft},clip,t) {
     }
     if(!hit && clip.hit!=null && t>=clip.hit) {
         hit=true;
-        mV.paw(name==="pawBoth" ? "both" : "single");
+        if(pawSounds) mV.paw(name==="pawBoth" ? "both" : "single");
     }
     mV.frame(name);
 }

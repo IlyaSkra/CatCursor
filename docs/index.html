@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>CatCursor 5.4</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:0 5vw 4em;max-width:1020px;background:#242224;color:#fcf5eb;font:17px/1.55 system-ui,sans-serif}
+nav,header,section{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+nav{padding:21px 0}nav a{text-decoration:none}select{background:#322f34;color:inherit;border:1px solid #675f6d;border-radius:8px;font:inherit;font-size:15px;padding:.45em}
+a{color:#e4c8f9}h1{font-size:clamp(36px,7vw,69px);margin:.3em 0 0;letter-spacing:-.05em}
+p{max-width:66ch;margin:.6em 0 1.5em}header span{color:#e4c8f9}section{padding:18px 0;border-top:1px solid #5c555b}
+section div{flex:1 1 260px}small{display:block;color:#cbc2cb;font-size:15px}section a{background:#e1c5f6;color:#241a2d;font-weight:650;padding:10px 17px;text-align:center;border-radius:8px;text-decoration:none;min-width:142px}
+section a:hover{background:#f1ddff}.scene{display:block;width:100%;aspect-ratio:3;background:#514c65 url("https://raw.githubusercontent.com/IlyaSkra/CatCursor/main/Window.png") center/cover;border-radius:12px}
+footer{margin-top:1.3em;font-size:15px}html:lang(en) [lang=ru],html:lang(ru) [lang=en]{display:none}
+</style>
+<script>
+function language(choice){
+ document.documentElement.lang=choice==='auto'?(/^ru([-_]|$)/i.test(navigator.language)?'ru':'en'):choice
+}
+let pref='auto';
+try{const v=localStorage.getItem('catcursor.lang');if(['ru','en'].includes(v))pref=v}catch{}
+language(pref);
+</script>
+<nav><a href="https://github.com/IlyaSkra/CatCursor">CatCursor / GitHub ↗</a>
+<select aria-label="Language / Язык"><option value="auto">Auto</option><option value="ru">Русский</option><option value="en">English</option></select></nav>
+<svg class="scene" viewBox="0 0 564 188" aria-hidden="true">
+<ellipse cx="290" cy="159" rx="62" ry="7" fill="#563430" opacity=".55"/>
+<path fill="#171723" d="M302 137C332 130 322 153 343 156Q366 159 371 147Q373 141 377 144C384 156 362 167 340 163Q314 159 302 152ZM249 78L246 47Q246 42 250 44L269 59Q279 56 290 59L309 44Q313 42 312 49L309 76C316 94 304 102 296 106C299 116 316 122 316 142Q316 157 302 158L253 158Q243 158 247 152Q249 149 253 149Q250 124 262 105Q239 96 249 78Z"/>
+<g fill="#ffd066"><ellipse cx="263" cy="84" rx="6" ry="6"/><ellipse cx="294" cy="84" rx="6" ry="6"/></g>
+<path d="M263 80V88M294 80V88" stroke="#171723" stroke-width="3" stroke-linecap="round"/>
+<path d="M275 91Q279 89 282 91L279 94Z" fill="#faa"/>
+<path d="M259 105Q278 110 298 104L301 111Q281 118 258 112Z" fill="#c85e50"/><circle cx="279" cy="115" r="5" fill="#ffd587"/>
+</svg>
+<header><h1>CatCursor</h1><span>5.4 · RU / EN</span></header>
+<p lang="ru">Я сделал кота, который бежит за мышью, ловит указатель лапами и засыпает у края экрана. Зажми Shift и проведи по спинке, чтобы погладить его.</p>
+<p lang="en">I made a cat that chases your mouse, pounces on the pointer and falls asleep at the edge of the screen. Hold Shift and stroke its back to pet it.</p>
+<section><div>Windows x64<small>.NET Desktop Runtime 8 x64 · WebView2</small></div><a href="https://github.com/IlyaSkra/CatCursor/raw/refs/heads/main/downloads/CatCursor-5.4-Windows-Lite.exe"><span lang="ru">Скачать</span><span lang="en">Download</span> .exe</a></section>
+<section><div>Linux Mint / Ubuntu<small lang="ru">Предварительная версия для X11</small><small lang="en">X11 preview</small></div><a href="https://github.com/IlyaSkra/CatCursor/raw/refs/heads/main/downloads/CatCursor-5.4-Linux.deb"><span lang="ru">Скачать</span><span lang="en">Download</span> .deb</a></section>
+<section><div>macOS 13+<small lang="ru">Предварительная версия без подписи Apple</small><small lang="en">Unsigned preview</small></div><a href="https://github.com/IlyaSkra/CatCursor/raw/refs/heads/main/downloads/CatCursor-5.4-macOS.zip"><span lang="ru">Скачать</span><span lang="en">Download</span> .zip</a></section>
+<footer lang="ru">Приложения не проверены запуском. <a href="https://github.com/IlyaSkra/CatCursor#readme">Установка и управление</a></footer>
+<footer lang="en">These builds haven't been run yet. <a href="https://github.com/IlyaSkra/CatCursor/blob/main/README.en.md">Installation and controls</a></footer>
+<script>
+const box=document.querySelector('select');
+box.value=pref;
+box.onchange=()=>{language(box.value);try{localStorage.setItem('catcursor.lang',box.value)}catch{}};
+window.addEventListener('languagechange',()=>language(box.value));
+</script>
+</html>

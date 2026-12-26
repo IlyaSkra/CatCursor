@@ -53,6 +53,7 @@ sealed partial class Cat
         menu.Items.Add(full);
         LinkSwitch(full);
         menu.Items.Add(new Forms.ToolStripMenuItem("Гладить — Shift + движение мыши") { Enabled=false });
+        menu.Items.Add(new Forms.ToolStripMenuItem("Перенести — Shift + левая кнопка") { Enabled=false });
         menu.Items.Add(new Forms.ToolStripSeparator());
     }
 

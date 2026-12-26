@@ -5,9 +5,10 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
-    <Version>5.2.0</Version>
+    <Version>5.4.0</Version>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Setup/**/*.cs" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <EmbeddedResource Include="Original.js" LogicalName="Original.js" />
     <EmbeddedResource Include="Canvas.html" LogicalName="Canvas.html" />
@@ -17,6 +18,8 @@
     <EmbeddedResource Include="Wardrobe.js" LogicalName="Wardrobe.js" />
     <EmbeddedResource Include="Room.html" LogicalName="Room.html" />
     <EmbeddedResource Include="Room.js" LogicalName="Room.js" />
+    <EmbeddedResource Include="Language.js" LogicalName="Language.js" />
+    <EmbeddedResource Include="English.json" LogicalName="English.json" />
     <EmbeddedResource Include="Room.css" LogicalName="Room.css" />
     <EmbeddedResource Include="Window.png" LogicalName="Window.png" />
     <EmbeddedResource Include="Paw.cur" LogicalName="Paw.cur" />

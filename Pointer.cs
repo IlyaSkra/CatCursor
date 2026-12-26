@@ -57,7 +57,7 @@ sealed partial class Cat
         void Load(string label,Func<CursorArtwork> read)
         {
             try { SendArtwork(read()); }
-            catch(Exception) { pointerMessage="Не удалось открыть указатель «"+label+"»."; }
+            catch(Exception) { pointerMessage=T("Не удалось открыть указатель «")+T(label)+T("»."); }
         }
         Load("Мышка",()=>CursorArtwork.FromGallery("mouse","Мышка",CursorBytes("Mouse.png"),6,5));
         Load("Рыбка",()=>CursorArtwork.FromGallery("fish","Рыбка",CursorBytes("Fish.png"),0,0));
@@ -74,7 +74,7 @@ sealed partial class Cat
     void ImportPointer()
     {
         var picker=new Microsoft.Win32.OpenFileDialog {
-            Title="Выбери свой курсор", Filter="Курсор Windows (*.cur)|*.cur",
+            Title=T("Выбери свой курсор"), Filter=T("Курсор Windows (*.cur)|*.cur"),
             CheckFileExists=true, Multiselect=false, DefaultExt=".cur"
         };
         if(panel==null || picker.ShowDialog(panel)!=true || closed) return;
@@ -96,20 +96,20 @@ sealed partial class Cat
             }
             finally { if(File.Exists(temp)) File.Delete(temp); }
         }
-        catch(Exception) { pointerMessage="Курсор доступен только до выхода. Не удалось сохранить копию."; }
+        catch(Exception) { pointerMessage=T("Курсор доступен только до выхода. Не удалось сохранить копию."); }
     }
 
     void ExportPointer(string key)
     {
         if(!pointers.TryGetValue(key,out var item) || panel==null) return;
         var picker=new Microsoft.Win32.SaveFileDialog {
-            Title="Сохранить указатель", Filter="Курсор Windows (*.cur)|*.cur",
+            Title=T("Сохранить указатель"), Filter=T("Курсор Windows (*.cur)|*.cur"),
             DefaultExt=".cur", AddExtension=true, OverwritePrompt=true,
             FileName=(item.Key==ownKey ? "MyCursor" : item.Key)+".cur"
         };
         if(picker.ShowDialog(panel)!=true || closed) return;
         if(!string.Equals(Path.GetExtension(picker.FileName),".cur",StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Выбери расширение .cur.");
+            throw new InvalidDataException(T("Выбери расширение .cur."));
         File.WriteAllBytes(picker.FileName,item.File);
     }
 
@@ -124,8 +124,8 @@ sealed partial class Cat
             else ExportPointer(key);
         }
         catch(InvalidDataException e) { pointerMessage=e.Message; }
-        catch(Exception) { pointerMessage=import ? "Не удалось прочитать этот .cur. Попробуй другой файл."
-                                                : "Не удалось сохранить файл. Выбери другую папку."; }
+        catch(Exception) { pointerMessage=import ? T("Не удалось прочитать этот .cur. Попробуй другой файл.")
+                                                : T("Не удалось сохранить файл. Выбери другую папку."); }
         finally { choosingFile=false; SyncPanel(); }
     }
 
@@ -145,7 +145,7 @@ sealed partial class Cat
         try
         {
             if(!gate.WaitOne(0))
-                throw new InvalidOperationException("Другой экземпляр CatCursor уже меняет стрелку.");
+                throw new InvalidOperationException(T("Другой экземпляр CatCursor уже меняет стрелку."));
         }
         catch(AbandonedMutexException) { /* This thread acquired the abandoned mutex. */ }
         catch { gate.Dispose(); throw; }
@@ -180,8 +180,8 @@ sealed partial class Cat
         }
         catch(Exception ex)
         {
-            pointerMessage="Не удалось вернуть стрелку. "+ex.Message+
-                " Откройте свойства мыши и примените сохранённую схему указателей.";
+            pointerMessage=T("Не удалось вернуть стрелку. ")+ex.Message+
+                T(" Откройте свойства мыши и примените сохранённую схему указателей.");
         }
     }
 
@@ -207,7 +207,7 @@ sealed partial class Cat
             catch(Exception ex)
             {
                 if(pointerStyle=="system") ReleaseBackup();
-                pointerMessage="Не удалось сменить стрелку. "+ex.Message;
+                pointerMessage=T("Не удалось сменить стрелку. ")+ex.Message;
             }
         }
         SyncPanel();

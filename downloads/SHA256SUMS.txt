@@ -1,0 +1,3 @@
+50152b6e4de443963d9d59e1f9e9dabebeaee5c33d53cf5279a18891479bcc5c  CatCursor-5.4-Windows-Lite.exe
+7adc5f6d0914658b1252e874f26cb49a1beef361906edd876943b239bafe4a5f  CatCursor-5.4-Linux.deb
+3ec783fdb46f99a07ff6e206d570b5f81ed9a5f61e5ce33688d5f42326564199  CatCursor-5.4-macOS.zip

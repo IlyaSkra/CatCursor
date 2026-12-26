@@ -11,6 +11,8 @@ sealed partial class Cat
     readonly WebView2 browser = new() { Width=1, Height=1, Visibility=Visibility.Hidden };
     bool busy, ready, closed, failed;
     long sent;
+    int lastSerial=-1;
+    bool lastHidden;
     string stage = "Загрузка встроенной страницы";
     ulong? localNavigation;
 
@@ -81,7 +83,7 @@ sealed partial class Cat
                 if (!e.IsSuccess)
                 {
                     string reason = e.WebErrorStatus.ToString();
-                    Dispatcher.InvokeAsync(() => Fail("Загрузка Canvas: " + reason));
+                    Dispatcher.InvokeAsync(() => Fail(T("Загрузка Canvas: ") + reason));
                     return;
                 }
                 stage = "Получение первого кадра";
@@ -106,20 +108,27 @@ sealed partial class Cat
 
     async void SendFrame(long now)
     {
-        if (closed || failed || busy || now - sent < (pose == "sleep" ? 80 : 30)) return;
+        bool hidden=image.Opacity==0;
+        int interval=hidden ? 160 : pose=="sleep" ? 120 :
+            (pose is "idle" or "sit") && now-lastAction>900 && !carrying && crouch==0 ? 60 : 30;
+        if (closed || failed || busy || (serial==lastSerial && lastHidden==hidden && now-sent<interval)) return;
+        lastHidden=hidden;
+        lastSerial=serial;
         sent = now;
         busy = true;
         try
         {
             var state = JsonSerializer.Serialize(
                 new { name=pose, ms=now-started, direction, id=serial, sound, soft, coat,
-                    hat=profiles[coat].hat, neck=profiles[coat].neck, volume, settle, stalk=mode=="hunter" });
+                    hat=profiles[coat].hat, neck=profiles[coat].neck, volume, settle, stalk=mode=="hunter",
+                    carrying, crouch, wiggle, gazeX, gazeY, hidden, pawSounds });
             var result = await browser.CoreWebView2.ExecuteScriptAsync(
                 "(() => { try { return window.bootError || window.renderCat(" + state +
                 "); } catch (err) { return String(err.stack || err); } })()");
             if (closed || failed) return;
             string data = JsonSerializer.Deserialize<string>(result)
-                ?? throw new InvalidDataException("Canvas не вернул изображение.");
+                ?? throw new InvalidDataException(T("Canvas не вернул изображение."));
+            if(hidden && data=="hidden"){busy=false;return;}
             const string prefix = "data:image/png;base64,";
             if (!data.StartsWith(prefix, StringComparison.Ordinal))
                 throw new InvalidDataException(data);
@@ -134,6 +143,6 @@ sealed partial class Cat
             stage = "Обновление кадров";
             busy = false;
         }
-        catch (Exception ex) { Fail(stage + " (" + pose + "): " + ex.Message); }
+        catch (Exception ex) { Fail(T(stage) + " (" + pose + "): " + ex.Message); }
     }
 }

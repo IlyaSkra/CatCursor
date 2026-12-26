@@ -1,10 +1,12 @@
 (() => {
     "use strict";
     const $ = id => document.getElementById(id);
+    const t=Locale.t;
+    $("language").onchange=()=>send("settings",{language:$("language").value});
     const send = (type,fields={}) => window.chrome.webview.postMessage({type,...fields});
     const animals={black:"Чёрный кот",orange:"Рыжий кот",dog:"Собака",pug:"Мопс",
         dachshund:"Такса",hamster:"Хомяк",rabbit:"Кролик"};
-    const ranges={size:"",seconds:" с",followSpeed:"%",volume:"%",gap:" пикс."};
+    const ranges={size:"",seconds:" с",followSpeed:"%",volume:"%",gap:" пикс.",opacity:"%"};
     const pointerImages=new Map(), pointerNames=new Map();
     let sample="", installed="system", personal="", pointerError="", aim=null, ledgeX=540, ledgeSide=-1;
     function cursorImage(m) {
@@ -16,7 +18,7 @@
         const b=document.createElement("button"), picture=new Image();
         b.dataset.pointer=m.key;
         if(m.personal) { personal=m.key; b.dataset.personal="true"; }
-        b.title=m.label+" · "+m.width+" × "+m.height;
+        b.dataset.dim=m.width+" × "+m.height;
         picture.alt="";
         b.append(picture,document.createTextNode(m.label));
         $("patterns").append(b);
@@ -43,21 +45,25 @@
             pointerImages.set(m.key,"url("+canvas.toDataURL()+") "+x+" "+y+", default");
             showPointers();
         };
-        picture.onerror=()=>{ b.disabled=true; b.title="Не удалось открыть рисунок"; };
+        picture.onerror=()=>{ b.disabled=true; b.title=t("Не удалось открыть рисунок"); };
         picture.src="data:image/png;base64,"+m.png;
         showPointers();
     }
     function showPointers() {
-        for(const b of document.querySelectorAll("[data-pointer]"))
+        for(const b of document.querySelectorAll("[data-pointer]")){
+            const label=t(pointerNames.get(b.dataset.pointer));
+            b.lastChild.nodeValue=label;
+            b.title=b.disabled?t("Не удалось открыть рисунок"):label+" · "+b.dataset.dim;
             b.setAttribute("aria-pressed",String(sample===b.dataset.pointer));
+        }
         $("scene").style.cursor=tab===2 ? pointerImages.get(sample)||"default" : "";
         $("applyArrow").disabled=!pointerImages.has(sample) || installed===sample;
         $("saveCursor").disabled=!pointerImages.has(sample);
         $("restoreArrow").disabled=installed==="system";
         $("applied").classList.toggle("error",!!pointerError);
         $("applied").textContent=pointerError || (installed==="system"
-            ? "На рабочем столе пока обычная стрелка."
-            : "До выхода из CatCursor — «"+(pointerNames.get(installed)||"Предыдущий курсор")+"».");
+            ? t("На рабочем столе пока обычная стрелка.")
+            : t("До выхода из CatCursor — «")+t(pointerNames.get(installed)||"Предыдущий курсор")+t("»."));
     }
     $("openCursor").onclick=()=>send("openCursor");
     $("saveCursor").onclick=()=>send("saveCursor",{key:sample});
@@ -68,13 +74,19 @@
     let state, tab=-1, art="", visible=true, editing="", action="", start=0, forecast="clear";
     let activeSlider="", lastTime=-1, lastPet="", lastMood="";
     const current = () => state.profiles[state.coat];
+    const habits={
+        lazy:"Плетётся следом и редко прыгает за мышью.",
+        playful:"Быстро догоняет мышь и часто охотится.",
+        clingy:"Сразу бежит за мышью и подольше стоит рядом."
+    };
+    $("nature").onchange=()=>{ if(state) updateProfile({nature:$("nature").value}); };
     const actor=$("actor").getContext("2d"), sky=$("sky").getContext("2d");
     const drop=Array.from({length:100},(_,i)=>({x:(i*373.4)%1080,y:i*79%270,
         size:1+(i%7)*.37,speed: .7+(i%9)*.085}));
 
     function button(group,key,label,onClick) {
         const b=document.createElement("button"), canvas=document.createElement("canvas");
-        b.className="pick"; b.dataset.key=key; b.title=label;
+        b.className="pick"; b.dataset.key=key; b.dataset.label=label; b.title=label;
         b.setAttribute("aria-label",label);
         canvas.width=canvas.height=192;
         b.append(canvas);
@@ -112,7 +124,7 @@
     $("quit").onclick=()=>send("exit");
     $("rename").onclick=()=>{
         editing=state.coat;
-        $("edit").value=current().name;
+        $("edit").value=Locale.name(state.coat,current());
         $("rename").hidden=true;
         $("edit").hidden=false;
         $("edit").focus();
@@ -123,8 +135,9 @@
         const name=$("edit").value.trim(),key=editing;
         editing="";
         $("edit").hidden=true; $("rename").hidden=false;
-        if(!cancel && name && name!==state.profiles[key].name){
+        if(!cancel && name && name!==Locale.name(key,state.profiles[key])){
             state.profiles[key].name=name;
+            state.profiles[key].renamed=true;
             send("profile",{key,name});
             $("petName").textContent=current().name;
         }
@@ -140,12 +153,12 @@
         el.oninput=()=>{
             const change={[id]:Number(el.value)};
             if(id==="volume" && change.volume>0) change.sound=true;
-            $(id+"Val").textContent=el.value+unit;
+            $(id+"Val").textContent=el.value+t(unit);
             send("settings",change);
         };
         el.onchange=()=>activeSlider="";
     }
-    for (const key of ["hideFull","sound"])
+    for (const key of ["hideFull","sound","sleepAtBar","pawSounds"])
         $(key).onchange=()=>send("settings",{[key]:$(key).checked});
     $("weather").onchange=()=>send("settings",{weather:$("weather").value});
     $("mute").onclick=()=>{
@@ -171,22 +184,26 @@
     };
     function renderUi(){
         if(state.coat!==lastPet) { action=""; lastPet=state.coat; }
-        $("petName").textContent=current().name;
-        $("rename").title="Изменить имя · "+current().name;
+        const name=Locale.name(state.coat,current());
+        $("language").value=state.language||"auto";
+        $("petName").textContent=name;
+        $("rename").title=t("Изменить имя")+" · "+name;
         for(const id of ["pets","hat","neck"]){
             const selected=id==="pets"?state.coat:current()[id];
             for(const b of $(id).children) b.setAttribute("aria-pressed",String(b.dataset.key===selected));
         }
-        for(const id of ["hideFull","sound"]) $(id).checked=state[id];
+        $("nature").value=current().nature;
+        $("habit").textContent=t(habits[current().nature]);
+        for(const id of ["hideFull","sound","sleepAtBar","pawSounds"]) $(id).checked=state[id];
         for(const el of document.querySelectorAll("input[name=mode]")) el.checked=state.mode===el.value;
         showPointers();
         for(const [id,suffix] of Object.entries(ranges)){
             if(activeSlider===id) continue;
-            $(id).value=state[id]; $(id+"Val").textContent=state[id]+suffix;
+            $(id).value=state[id]; $(id+"Val").textContent=state[id]+t(suffix);
         }
         const muted=!state.sound || !state.volume;
         $("speakerIcon").setAttribute("href",muted?"#muted":"#speaker");
-        $("mute").title=muted?"Включить звук":"Выключить звук";
+        $("mute").title=t(muted?"Включить звук":"Выключить звук");
         $("weather").value=state.weather;
         const month=new Date().getMonth();
         forecast=state.weather==="auto"?(month===11 || month<2?"snow":month>=5 && month<=7?"clear":"rain"):state.weather;
@@ -239,7 +256,7 @@
             if(Math.abs(delta)>3) {
                 motion=Math.abs(delta)>167 ? "run" : "walk";
                 const step=state.mode==="companion" ? .12 : .21;
-                ledgeX+=delta*step;
+                ledgeX+=delta*step*({lazy:.62,playful:1,clingy:1.4}[current().nature]||1);
             }
             x=ledgeX;
             direction=aim==null ? (motion==="idle" ? -.75 : Math.sign(delta)) : ledgeSide;
@@ -255,7 +272,7 @@
         const mood=action==="roll"?"Гоняет клубок":action==="purr360"?"Радуется":
             action==="meow"?"Подаёт голос":forecast==="snow"?"Считает снежинки":
             forecast==="rain"?"Следит за дождём":"Греется у окна";
-        if(lastMood!==mood){$("mood").textContent=mood;lastMood=mood;}
+        if(lastMood!==t(mood)){$("mood").textContent=t(mood);lastMood=t(mood);}
     }
     let scheduled=false;
     function loop(now){
@@ -279,6 +296,7 @@
         } else if(m.type==="state"){
             if(editing && (m.tab!==tab || m.state.coat!==editing)) finish();
             state=m.state;
+            Locale.apply(state.language,m.systemLanguage);
             installed=m.pointerStyle;
             pointerError=m.pointerMessage;
             if(tab!==m.tab){
@@ -288,7 +306,7 @@
                 ["home","closet","cursorTab","settings"].forEach((id,index)=>$(id).hidden=index!==tab);
                 window.scrollTo(0,0);
             }
-            $("status").textContent=m.error || "На рабочем столе";
+            $("status").textContent=t(m.error || "На рабочем столе");
             $("dot").style.background=m.error?"#ed947d":"#9fce88";
             renderUi();
             schedule();

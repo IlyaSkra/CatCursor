@@ -18,7 +18,7 @@ svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.65;stroke-linecap:
 #window{background-position:center;background-size:100% 100%}
 #actor{object-fit:contain}
 body[data-tab="1"] #scene{height:clamp(152px,min(33.333vw,100vh - 344px),468px)}
-body[data-tab="3"] #scene{height:clamp(120px,min(28vw,100vh - 367px),315px)}
+body[data-tab="3"] #scene{height:clamp(100px,min(28vw,100vh - 435px),315px)}
 body[data-tab="2"] #scene{height:clamp(128px,min(33.333vw,100vh - 355px),415px)}
 #tryHere{display:none;position:absolute;top:12px;left:3.3vw;font-size:13px;color:#fff6eb;text-shadow:0 1px 3px #161a27;pointer-events:none}
 body[data-tab="2"] #tryHere{display:block}
@@ -60,7 +60,11 @@ section{padding:0 3.3vw}
 h1,h2,b{font-weight:600;margin:0}
 h1,b{font-size:clamp(21px,3.1vw,30px);letter-spacing:-.35px}
 h2{font-size:17px}
-#home h2{margin-top:12px}
+.petRow,.petRow label{display:flex;align-items:center;gap:10px}
+.petRow{justify-content:space-between;margin:10px 0 3px}
+.petRow label{font-size:14px}
+#habit{display:block;text-align:right}
+body[data-tab="0"] #scene{height:clamp(145px,min(33.333vw,100vh - 360px),480px)}
 .profile{min-width:0}
 #rename{max-width:100%;gap:12px}
 #rename b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -79,6 +83,8 @@ small{color:var(--quiet);font-size:14px}
 .quick{padding:10px 0;gap:12px}
 .quick button{padding:4px 12px;font-size:14px}
 #settings .spread{padding:10px 0}
+.language{display:flex;align-items:center;gap:10px;margin-left:auto}
+@media(max-width:690px){#settings .spread{flex-wrap:wrap}.language{font-size:14px}}
 .settingsGrid{display:grid;grid-template-columns:1fr 1fr;gap:6%;padding:8px 0 14px;border-bottom:1px solid var(--line)}
 .check,.slider{gap:9px;margin-top:11px}
 .check{cursor:pointer}

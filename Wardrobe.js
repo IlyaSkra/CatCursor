@@ -138,6 +138,32 @@ const Wardrobe = (() => {
             const from=CatClips.clips.idle.pose(0,yaw);
             Object.assign(pose,CatPose.lerp(from,pose,data.settle));
         }
+        if (data.carrying) {
+            const sway=Math.sin(ms*.009);
+            pose.pelvis.y-=5;
+            pose.head.pitch+=.12;
+            pose.tail.lift-=.55;
+            pose.legFL.y=pose.legFR.y=-5;
+            pose.legBL.y=pose.legBR.y=-8;
+            pose.legFL.z+=sway*3;
+            pose.legBR.z-=sway*3;
+        } else if (data.gazeX!=null && (name==="idle" || name==="sit" || name==="walk" || name==="run")) {
+            const dx=data.gazeX||0, dy=data.gazeY||0;
+            pose.eyes.lookX=dx;
+            pose.eyes.lookY=-dy;
+            pose.head.pitch+=dy*.23;
+            pose.head.yaw-=direction*.23*Math.max(0,-direction*dx);
+            if(data.crouch>0) {
+                const k=data.crouch;
+                pose.chest.y-=9*k;
+                pose.head.y-=11*k;
+                pose.head.z+=3*k;
+                pose.pelvis.y+=3*k+2*data.wiggle;
+                pose.pelvis.z+=3*data.wiggle;
+                pose.tail.side+=.48*data.wiggle;
+                pose.tail.lift-=.35*k;
+            }
+        }
         pose.root.yaw+=yaw;
         const opts={...view,coat,scale:view.scale*(CatRig.ANIMALS[CatRig.animal].scale||1)};
         const rig=CatRig.draw(c,pose,opts);

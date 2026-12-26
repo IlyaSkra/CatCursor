@@ -32,7 +32,17 @@
         <button data-play="meow"><svg><use href="#speaker"/></svg>Голос</button>
       </div>
     </div>
-    <h2>Выбрать питомца</h2>
+    <div class="petRow">
+      <h2>Выбрать питомца</h2>
+      <label>Характер
+        <select id="nature" aria-describedby="habit">
+          <option value="playful">Игривый</option>
+          <option value="lazy">Ленивый</option>
+          <option value="clingy">Приставучий</option>
+        </select>
+      </label>
+    </div>
+    <small id="habit" aria-live="polite"></small>
     <div id="pets" class="picks" aria-label="Выбор питомца"></div>
   </section>
   <section id="closet" hidden>
@@ -68,7 +78,7 @@
       <div class="followBox">
         <h2>Поведение</h2>
         <div class="modes" role="group" aria-label="Поведение питомца">
-          <label><input type="radio" name="mode" value="hunter"><span>Охотник<small>Крадётся и ловит стрелку лапой.</small></span></label>
+          <label><input type="radio" name="mode" value="hunter"><span>Охотник<small>Крадётся и прыгает на замершую стрелку.</small></span></label>
           <label><input type="radio" name="mode" value="companion"><span>Спутник<small>Плавно идёт следом и садится рядом.</small></span></label>
           <label><input type="radio" name="mode" value="free"><span>Самостоятельный<small>Отходит погулять и возвращается.</small></span></label>
         </div>
@@ -78,7 +88,11 @@
     </div>
   </section>
   <section id="settings" hidden>
-    <div class="spread"><h1>Настройки</h1><button id="hide">Скрыть окно</button></div>
+    <div class="spread"><h1>Настройки</h1>
+      <label class="language">Язык
+        <select id="language"><option value="auto">Как в системе</option><option value="ru" lang="ru">Русский</option><option value="en" lang="en">English</option></select>
+      </label>
+      <button id="hide">Скрыть окно</button></div>
     <div class="settingsGrid">
       <div>
         <label class="slider" for="size">Размер <output id="sizeVal"></output></label>
@@ -87,16 +101,20 @@
         <input type="range" min="40" max="200" step="5" id="followSpeed">
         <label class="slider" for="seconds">Время до сна <output id="secondsVal"></output></label>
         <input type="range" min="6" max="60" id="seconds">
+        <label class="slider" for="opacity">Видимость питомца <output id="opacityVal"></output></label>
+        <input type="range" min="20" max="100" step="5" id="opacity">
       </div>
       <div>
         <label class="check"><input type="checkbox" id="hideFull">Скрывать в полноэкранном режиме</label>
+        <label class="check"><input type="checkbox" id="sleepAtBar">Спать у панели задач</label>
         <label class="check"><input type="checkbox" id="sound">Звуки питомца</label>
+        <label class="check"><input type="checkbox" id="pawSounds">Звук лап при кликах и прыжках</label>
         <label class="check">За окном
           <select id="weather"><option value="auto">По сезону</option><option value="clear">Ясно</option><option value="rain">Дождь</option><option value="snow">Снег</option></select>
         </label>
       </div>
     </div>
-    <div class="quick"><small>Чтобы погладить питомца на рабочем столе, удерживай Shift и проведи мышью по спинке.</small>
+    <div class="quick"><small>Зажми Shift и проведи по спинке, чтобы погладить. Чтобы перенести питомца, удерживай Shift и тяни его левой кнопкой мыши.</small>
     <button id="quit">Выйти</button></div>
   </section>
 </main>
@@ -115,5 +133,6 @@ window.onerror = (message,src,line) => {
 <script>/*ORIGINAL*/</script>
 <script>/*ANIMALS*/</script>
 <script>/*WARDROBE*/</script>
+<script>/*LANGUAGE*/</script>
 <script>/*PANEL*/</script>
 </body></html>

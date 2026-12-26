@@ -7,7 +7,11 @@ using Forms = System.Windows.Forms;
 
 sealed partial class Cat
 {
-    sealed record Profile(string name,string hat="",string neck="");
+    sealed record Profile(string name,string hat="",string neck="",string nature="playful",bool renamed=false);
+    string Nature => profiles[coat].nature;
+    bool sleepAtBar=true;
+    bool pawSounds=true;
+    int opacity=100;
     readonly Dictionary<string,Profile> profiles = new() {
         ["black"]=new("Уголёк"), ["orange"]=new("Рыжик"), ["dog"]=new("Бублик"),
         ["pug"]=new("Пончик"), ["dachshund"]=new("Ириска"),
@@ -55,12 +59,26 @@ sealed partial class Cat
         if (!profiles.TryGetValue(key,out var old)) return;
         string name=ReadText(input,"name",old.name).Trim();
         if(name.Length is <1 or >24 || name.Contains('\n') || name.Contains('\r')) name=old.name;
+        string nature=ReadText(input,"nature",old.nature);
+        if(nature is not ("lazy" or "playful" or "clingy")) nature=old.nature;
         profiles[key]=new Profile(name,ValidHat(ReadText(input,"hat",old.hat)),
-            ValidNeck(ReadText(input,"neck",old.neck)));
+            ValidNeck(ReadText(input,"neck",old.neck)),nature,old.renamed || name!=old.name ||
+              (input.ValueKind==JsonValueKind.Object && input.TryGetProperty("renamed",out var renamed) && renamed.ValueKind==JsonValueKind.True));
     }
 
     object Snapshot() => new { coat,profiles, size=petSize,seconds=SleepAfter/1000,
-        mode,gap,hideFull,sound,volume,followSpeed,weather };
+        mode,gap,hideFull,sound,volume,followSpeed,weather,sleepAtBar,language,pawSounds,opacity };
+
+    void ReadPetOptions(JsonElement input)
+    {
+        opacity=Number(input,"opacity",opacity,20,100);
+        if(input.TryGetProperty("pawSounds",out var taps) &&
+           taps.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            pawSounds=taps.GetBoolean();
+        if(input.TryGetProperty("sleepAtBar",out var value) &&
+           value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            sleepAtBar=value.GetBoolean();
+    }
 
     void RestoreOptions()
     {
@@ -72,6 +90,7 @@ sealed partial class Cat
             using var doc=JsonDocument.Parse(File.ReadAllText(file));
             var root=doc.RootElement;
             if(root.ValueKind!=JsonValueKind.Object) return;
+            ReadLanguage(root);
             if(root.TryGetProperty("profiles",out var map) && map.ValueKind==JsonValueKind.Object)
                 foreach(var p in map.EnumerateObject()) SetProfile(p.Name,p.Value);
             foreach(var p in choices) if(p.key==ReadText(root,"coat")) p.menu.PerformClick();
@@ -81,6 +100,7 @@ sealed partial class Cat
             volume=Number(root,"volume",65,0,100);
             followSpeed=Number(root,"followSpeed",100,40,200);
             weather=ValidWeather(ReadText(root,"weather"));
+            ReadPetOptions(root);
             SetMode(ReadText(root,"mode","hunter"));
             gap=Number(root,"gap",12,4,48);
             foreach(var (key,index) in new[]{("hideFull",0),("sound",1)})

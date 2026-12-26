@@ -12,7 +12,7 @@ sealed record CursorArtwork(string Key,string Label,byte[] File,byte[] Png,
     public const int MaxFileBytes=4*1024*1024;
     const BitmapCreateOptions Options=BitmapCreateOptions.IgnoreColorProfile;
     static InvalidDataException Invalid() =>
-        new("Нужен статичный указатель Windows в формате .cur с видимым рисунком.");
+        new(Cat.T("Нужен статичный указатель Windows в формате .cur с видимым рисунком."));
 
     public static byte[] ReadLocal(string path)
     {
@@ -20,7 +20,7 @@ sealed record CursorArtwork(string Key,string Label,byte[] File,byte[] Png,
             throw Invalid();
         using var input=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
         if(input.Length<22 || input.Length>MaxFileBytes)
-            throw new InvalidDataException("Выбери непустой файл .cur размером до 4 МБ.");
+            throw new InvalidDataException(Cat.T("Выбери непустой файл .cur размером до 4 МБ."));
         var bytes=new byte[(int)input.Length];
         input.ReadExactly(bytes);
         return bytes;

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=CatCursor
+Comment=An animated pet for the X11 desktop
+Comment[ru]=Питомец рядом с мышью
+Exec=/usr/bin/catcursor
+Icon=catcursor
+Terminal=false
+Categories=Utility;Amusement;
+StartupNotify=false

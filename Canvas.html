@@ -73,7 +73,7 @@ window.renderCat = data => {
         react(data,clip,t);
         mV.volume(data.volume);
     } catch (err) { console.warn(err); }
-    return canvas.toDataURL("image/png");
+    return data.hidden ? "hidden" : canvas.toDataURL("image/png");
 };
 try { mV.start(); } catch (err) { console.warn(err); }
 </script>
