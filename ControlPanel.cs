@@ -1,189 +1,225 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using Forms = System.Windows.Forms;
+using System.Windows.Shell;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
 
 sealed partial class Cat
 {
-    readonly List<(string key,string label,Forms.ToolStripMenuItem menu)> choices = new();
-    readonly List<Forms.ToolStripMenuItem> switches = new();
-    readonly List<CheckBox> boxes = new();
-    readonly List<(Button button,Image icon)> cards = new();
-    readonly TextBlock selection = new() { FontSize=20, FontWeight=FontWeights.SemiBold };
-    readonly TextBlock status = new() { TextWrapping=TextWrapping.Wrap, FontSize=12 };
     Window? panel;
-    bool restoring = true;
-    static readonly string Prefs = Path.Combine(Environment.GetFolderPath(
-        Environment.SpecialFolder.LocalApplicationData),"CatCursor","options.json");
+    WebView2? room;
+    IntPtr panelHandle;
+    bool roomReady;
+    string settingsError="";
+    int tab;
+    static readonly string[] TabTitles={"Питомец","Гардероб","Курсор","Настройки"};
+    readonly Button[] tabs=new Button[TabTitles.Length];
+    static SolidColorBrush BrushOf(string hex) => new((Color)ColorConverter.ConvertFromString(hex));
 
-    void LinkSwitch(Forms.ToolStripMenuItem item)
-    {
-        switches.Add(item);
-        item.CheckedChanged += (_,_) => { SyncPanel(); SaveOptions(); };
-    }
-
-    void RestoreOptions()
-    {
-        try
-        {
-            if (!File.Exists(Prefs)) return;
-            using var doc = JsonDocument.Parse(File.ReadAllText(Prefs));
-            var root = doc.RootElement;
-            string? chosen = root.GetProperty("coat").GetString();
-            foreach (var p in choices) if (p.key == chosen) p.menu.PerformClick();
-            petSize = Math.Clamp(root.GetProperty("size").GetInt32(),80,208);
-            Width=Height=petSize;
-            SleepAfter = Math.Clamp(root.GetProperty("seconds").GetInt32(),6,60)*1000;
-            foreach (var (name,index) in new[]{("walk",0),("hideFull",1),("sound",2)})
-                switches[index].Checked=root.GetProperty(name).GetBoolean();
-        }
-        catch (Exception) { status.Text="Не удалось прочитать сохранённые настройки."; }
-        finally { restoring=false; }
-    }
-
-    void SaveOptions()
-    {
-        if (restoring || closed) return;
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(Prefs)!);
-            File.WriteAllText(Prefs, JsonSerializer.Serialize(new {
-                coat, size=petSize, seconds=SleepAfter/1000, walk=autonomous, hideFull, sound
-            }));
-            status.Text="Настройки сохранены";
-        }
-        catch (Exception) { status.Text="Настройки действуют только до выхода."; }
-    }
-
-    static SolidColorBrush Ink(string hex) =>
-        new((Color)ColorConverter.ConvertFromString(hex));
-
-    void SyncPanel()
-    {
-        for (int i=0;i<cards.Count;i++)
-        {
-            bool active=choices[i].key==coat;
-            var b=cards[i].button;
-            b.Background=Ink(active ? "#FFF0C4" : "#FFFFFF");
-            b.BorderBrush=Ink(active ? "#C27B00" : "#DEDFE4");
-            b.BorderThickness=new Thickness(active ? 2 : 1);
-            if (active) selection.Text=choices[i].label;
-        }
-        for(int i=0;i<boxes.Count;i++) boxes[i].IsChecked=switches[i].Checked;
-    }
-
-    async void LoadPortraits()
-    {
-        for(int i=0;i<cards.Count && !closed;i++)
-        {
-            try
-            {
-                string arg=JsonSerializer.Serialize(choices[i].key);
-                var result=await browser.CoreWebView2.ExecuteScriptAsync("window.petPortrait("+arg+")");
-                if (closed) return;
-                var png=JsonSerializer.Deserialize<string>(result);
-                const string prefix="data:image/png;base64,";
-                if (png==null || !png.StartsWith(prefix,StringComparison.Ordinal)) continue;
-                using var stream=new MemoryStream(Convert.FromBase64String(png[prefix.Length..]));
-                cards[i].icon.Source = new PngBitmapDecoder(stream, BitmapCreateOptions.None,
-                    BitmapCacheOption.OnLoad).Frames[0];
-            }
-            catch (Exception) { if (!closed) status.Text="Можно выбрать питомца по имени."; }
-        }
-    }
+    bool PointerInsidePanel(System.Drawing.Point p) => panel?.IsVisible==true &&
+        GetForegroundWindow()==panelHandle && GetWindowRect(panelHandle,out var r) &&
+        p.X>=r.Left && p.X<r.Right && p.Y>=r.Top && p.Y<r.Bottom;
 
     void ShowPanel()
     {
-        if (closed) return;
-        if (panel==null) BuildPanel();
-        panel!.Show();
-        panel.WindowState=WindowState.Normal;
+        if(closed) return;
+        if(panel==null) BuildPanel();
+        if(panel!.WindowState==WindowState.Minimized) panel.WindowState=WindowState.Normal;
+        panel.Show();
         panel.Activate();
+        SyncPanel();
+    }
+
+    void SelectTab(int index)
+    {
+        tab=index;
+        for(int i=0;i<tabs.Length;i++)
+        {
+            tabs[i].Foreground=BrushOf(i==tab ? "#FFF6ED" : "#B6AFB9");
+            tabs[i].BorderBrush=i==tab ? BrushOf("#D3A7E9") : Brushes.Transparent;
+        }
+        SyncPanel();
     }
 
     void BuildPanel()
     {
-        var body=new StackPanel { Margin=new Thickness(22,18,22,18) };
+        var frame=new DockPanel();
         panel=new Window {
-            Title="CatCursor", Width=560, MinWidth=460, Height=635,
-            MaxHeight=SystemParameters.WorkArea.Height, WindowStartupLocation=WindowStartupLocation.CenterScreen,
-            Background=Ink("#F6F6F8"), Foreground=Ink("#242433"), FontSize=14,
-            Content=new ScrollViewer { Content=body, VerticalScrollBarVisibility=ScrollBarVisibility.Auto }
+            Title="CatCursor",Width=860,Height=Math.Min(608,SystemParameters.WorkArea.Height),
+            MinWidth=640,MinHeight=430,WindowStartupLocation=WindowStartupLocation.CenterScreen,
+            WindowStyle=WindowStyle.None, ResizeMode=ResizeMode.CanResize,
+            Background=BrushOf("#242224"),Content=frame,UseLayoutRounding=true
         };
-        panel.Closing += (_,e) => { if (!closed) { e.Cancel=true; panel.Hide(); } };
-        body.Children.Add(new TextBlock { Text="МОЙ ПИТОМЕЦ", FontSize=11,
-            FontWeight=FontWeights.Bold, Foreground=Ink("#6A637B") });
-        body.Children.Add(selection);
-        var gallery=new UniformGrid { Columns=4, Margin=new Thickness(-4,10,-4,10) };
-        body.Children.Add(gallery);
-        foreach (var p in choices)
+        WindowChrome.SetWindowChrome(panel,new WindowChrome {
+            CaptionHeight=0,ResizeBorderThickness=new Thickness(5),GlassFrameThickness=new Thickness(0),
+            CornerRadius=new CornerRadius(0),UseAeroCaptionButtons=false });
+        var bar=new DockPanel { Height=50,Background=BrushOf("#201F21"),LastChildFill=false };
+        DockPanel.SetDock(bar,Dock.Top);
+        frame.Children.Add(bar);
+        void Zoom() => panel.WindowState=panel.WindowState==WindowState.Normal ?
+            WindowState.Maximized : WindowState.Normal;
+        bar.MouseLeftButtonDown+=(_,e)=>{
+            if(e.ClickCount==2) Zoom();
+            else if(e.LeftButton==MouseButtonState.Pressed) panel.DragMove();
+        };
+        var brand=new StackPanel { Orientation=Orientation.Horizontal, Margin=new Thickness(17,0,15,0) };
+        brand.Children.Add(new System.Windows.Shapes.Path {
+            Data=Geometry.Parse("M2,3 L9,7 Q13,6 17,7 L24,3 L23,16 Q13,28 3,16 Z M7,12 L10,12 L10,15 L7,15 Z M16,12 L19,12 L19,15 L16,15 Z"),
+            Fill=BrushOf("#F6E2CE"),Width=27,Height=26,VerticalAlignment=VerticalAlignment.Center });
+        brand.Children.Add(new TextBlock { Text="CatCursor", Foreground=BrushOf("#FFF6ED"),
+            FontSize=18,FontWeight=FontWeights.SemiBold,Margin=new Thickness(7,0,0,0),
+            VerticalAlignment=VerticalAlignment.Center });
+        bar.Children.Add(brand);
+        for(int i=0;i<tabs.Length;i++)
         {
-            var content=new StackPanel();
-            var icon=new Image { Width=68, Height=62 };
-            content.Children.Add(icon);
-            string label=p.key switch { "black"=>"Чёрный кот", "orange"=>"Рыжий кот",
-                "dog"=>"Собака", "hamster"=>"Хомяк", _=>p.label };
-            content.Children.Add(new TextBlock { Text=label, FontSize=12, TextAlignment=TextAlignment.Center });
-            var card=new Button { Content=content, Height=94, Margin=new Thickness(4), ToolTip=p.label };
-            card.Click += (_,_) => p.menu.PerformClick();
-            gallery.Children.Add(card);
-            cards.Add((card,icon));
+            int target=i;
+            var b=tabs[i]=new Button { Content=TabTitles[i],FontSize=15,FontWeight=FontWeights.Medium,
+                BorderThickness=new Thickness(0,0,0,3),Background=Brushes.Transparent,
+                Margin=new Thickness(9,2,9,0),Padding=new Thickness(2,0,2,0), Cursor=Cursors.Hand };
+            b.Click+=(_,_)=>SelectTab(target);
+            bar.Children.Add(b);
         }
-        var voice=new Button { Content="Подать голос", Margin=new Thickness(4),
-            Background=Ink("#E8E4F8"), BorderBrush=Ink("#C6BDE9"), FontSize=12 };
-        voice.Click += (_,_) => Play("meow",1100);
-        gallery.Children.Add(voice);
-        void AddSlider(string title,int min,int max,int step,int current,string unit,Action<int> change)
+        void Caption(string glyph,string hint,Action action)
         {
-            var row=new DockPanel { Margin=new Thickness(0,5,0,7) };
-            var value=new TextBlock { Width=70, TextAlignment=TextAlignment.Right, Text=current+unit };
-            DockPanel.SetDock(value,Dock.Right);
-            row.Children.Add(value);
-            row.Children.Add(new TextBlock { Width=142, Text=title });
-            var slider=new Slider { Minimum=min,Maximum=max,TickFrequency=step,
-                IsSnapToTickEnabled=true, Value=current, IsMoveToPointEnabled=true };
-            slider.ValueChanged += (_,e) => {
-                int n=(int)Math.Round(e.NewValue);
-                value.Text=n+unit;
-                change(n);
-                SaveOptions();
+            var b=new Button { Content=glyph,ToolTip=hint, Width=40,Foreground=BrushOf("#F6F0EA"),
+                Background=Brushes.Transparent,BorderThickness=new Thickness(0),FontFamily=new FontFamily("Segoe MDL2 Assets"),
+                FontSize=12 };
+            b.Click+=(_,_)=>action();
+            DockPanel.SetDock(b,Dock.Right);
+            bar.Children.Add(b);
+        }
+        Caption("\uE8BB","Скрыть в трей",()=>panel.Hide());
+        Caption("\uE922","Изменить размер окна",Zoom);
+        Caption("\uE921","Свернуть",()=>panel.WindowState=WindowState.Minimized);
+        room=new WebView2 { DefaultBackgroundColor=System.Drawing.Color.FromArgb(36,34,36) };
+        frame.Children.Add(room);
+        panel.SourceInitialized+=(_,_)=>panelHandle=new WindowInteropHelper(panel).Handle;
+        panel.Closing+=(_,e)=>{ if(!closed) { e.Cancel=true; panel.Hide(); } };
+        panel.IsVisibleChanged+=(_,_)=>SendVisibility();
+        panel.StateChanged+=(_,_)=>SendVisibility();
+        panel.Loaded+=OpenRoom;
+        SelectTab(0);
+    }
+
+    void SendVisibility()
+    {
+        if(!roomReady || closed || panel==null) return;
+        Post(new { type="visibility",show=panel.IsVisible && panel.WindowState!=WindowState.Minimized });
+    }
+
+    void Post(object payload)
+    {
+        if(!roomReady || closed || room?.CoreWebView2==null) return;
+        room.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(payload));
+    }
+    void SyncPanel()
+    {
+        if(roomReady && !closed) Post(new { type="state",state=Snapshot(),tab,
+            pointerStyle,pointerMessage,error=settingsError });
+    }
+
+    async void OpenRoom(object sender,RoutedEventArgs args)
+    {
+        panel!.Loaded-=OpenRoom;
+        try
+        {
+            string dir=Path.Combine(Path.GetDirectoryName(Prefs)!,"Room");
+            var env=await CoreWebView2Environment.CreateAsync(userDataFolder:dir);
+            if(closed) return;
+            await room!.EnsureCoreWebView2Async(env);
+            if(closed) return;
+            var core=room.CoreWebView2;
+            core.Settings.AreHostObjectsAllowed=false;
+            core.Settings.IsWebMessageEnabled=true;
+            core.Settings.AreDefaultContextMenusEnabled=false;
+            core.Settings.AreDevToolsEnabled=false;
+            core.Settings.IsZoomControlEnabled=false;
+            core.NewWindowRequested+=(_,e)=>e.Handled=true;
+            core.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
+            bool initial=true;
+            core.NavigationStarting+=(_,e)=>{ e.Cancel=!initial || e.IsRedirected; initial=false; };
+            core.WebMessageReceived+=(_,e)=>{
+                string message=e.WebMessageAsJson;
+                Dispatcher.InvokeAsync(()=>HandlePanel(message));
             };
-            row.Children.Add(slider);
-            body.Children.Add(row);
+            core.NavigationCompleted+=(_,e)=>{
+                if(closed) return;
+                if(!e.IsSuccess) {
+                    string why=e.WebErrorStatus.ToString();
+                    Dispatcher.InvokeAsync(()=>Fail("Окно CatCursor: "+why));
+                    return;
+                }
+                roomReady=true;
+                LoadPointers();
+                SyncPanel();
+                SendVisibility();
+                using var input=typeof(Cat).Assembly.GetManifestResourceStream("Window.png");
+                if(input==null) return;
+                using var png=new MemoryStream();
+                input.CopyTo(png);
+                string data=Convert.ToBase64String(png.ToArray());
+                const int chunk=128*1024;
+                for(int i=0;i<data.Length;i+=chunk)
+                    Post(new {type="art",part=data.Substring(i,Math.Min(chunk,data.Length-i)),last=i+chunk>=data.Length});
+            };
+            core.NavigateToString(Resource("Room.html")
+                .Replace("/*STYLE*/",Resource("Room.css"))
+                .Replace("/*ORIGINAL*/",Resource("Original.js"))
+                .Replace("/*ANIMALS*/",Resource("Animals.js"))
+                .Replace("/*WARDROBE*/",Resource("Wardrobe.js"))
+                .Replace("/*PANEL*/",Resource("Room.js")));
         }
-        AddSlider("Размер",80,208,8,petSize,"",n=>{petSize=n; Width=Height=n;});
-        AddSlider("До сна",6,60,1,SleepAfter/1000," с",n=>SleepAfter=n*1000);
-        foreach (var option in switches)
+        catch(Exception ex) { Fail("Окно CatCursor: "+ex.Message); }
+    }
+
+    void HandlePanel(string message)
+    {
+        if(closed || message.Length>2048) return;
+        using var doc=JsonDocument.Parse(message);
+        var m=doc.RootElement;
+        if(m.ValueKind!=JsonValueKind.Object) return;
+        string key=ReadText(m,"key");
+        switch(ReadText(m,"type"))
         {
-            var box=new CheckBox { Content=option.Text, Margin=new Thickness(0,5,0,5),
-                VerticalContentAlignment=VerticalAlignment.Center };
-            box.Click += (_,_) => option.Checked=box.IsChecked==true;
-            body.Children.Add(box);
-            boxes.Add(box);
+            case "choose":
+                foreach(var p in choices) if(p.key==key) p.menu.PerformClick();
+                return;
+            case "profile": SetProfile(key,m); break;
+            case "openCursor": ChooseCursorFile(true,key); return;
+            case "saveCursor": ChooseCursorFile(false,key); return;
+            case "pointer":
+                if(tab==2 && panel?.IsVisible==true) ChangePointer(key);
+                return;
+            case "settings":
+                petSize=Number(m,"size",petSize,80,208);
+                Width=Height=petSize;
+                SleepAfter=Number(m,"seconds",SleepAfter/1000,6,60)*1000;
+                followSpeed=Number(m,"followSpeed",followSpeed,40,200);
+                gap=Number(m,"gap",gap,4,48);
+                SetMode(ReadText(m,"mode",mode));
+                volume=Number(m,"volume",volume,0,100);
+                weather=ValidWeather(ReadText(m,"weather",weather));
+                foreach(var (field,index) in new[]{("hideFull",0),("sound",1)})
+                    if(m.TryGetProperty(field,out var toggle) && toggle.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                        switches[index].Checked=toggle.GetBoolean();
+                break;
+            case "action":
+                if(key=="meow") Play("meow",1100);
+                else if(key=="purr360") Play("purr360",2600);
+                else if(key=="roll") Play("roll",1280);
+                return;
+            case "home": SelectTab(0); return;
+            case "hide": panel?.Hide(); return;
+            case "exit": Close(); return;
+            default: return;
         }
-        body.Children.Add(new TextBlock { Text="Погладить питомца — зажми Shift и проведи мышью по спинке.",
-            TextWrapping=TextWrapping.Wrap, Foreground=Ink("#565366"), FontSize=13, Margin=new Thickness(0,10,0,14) });
-        var bottom=new DockPanel();
-        var hide=new Button { Content="Скрыть окно", Padding=new Thickness(14,7,14,7),
-            Background=Ink("#423765"), Foreground=Brushes.White, BorderThickness=new Thickness(0) };
-        hide.Click += (_,_) => panel.Hide();
-        var quit=new Button { Content="Выйти", Padding=new Thickness(10,7,10,7), Margin=new Thickness(0,0,8,0) };
-        quit.Click += (_,_) => Close();
-        DockPanel.SetDock(hide,Dock.Right);
-        DockPanel.SetDock(quit,Dock.Right);
-        bottom.Children.Add(hide);
-        bottom.Children.Add(quit);
-        if (status.Text.Length==0) status.Text="Изменения сохраняются автоматически";
-        status.VerticalAlignment=VerticalAlignment.Center;
-        bottom.Children.Add(status);
-        body.Children.Add(bottom);
+        SaveOptions();
         SyncPanel();
-        if (ready) LoadPortraits();
     }
 }

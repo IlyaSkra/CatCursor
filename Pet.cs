@@ -7,8 +7,7 @@ using Pixel = System.Drawing.Point;
 sealed partial class Cat
 {
     string coat = "black";
-    bool autonomous = true, roaming, hideFull = true, paused;
-    int roamStart, roamDistance;
+    bool hideFull = true, paused;
     long nextCheck, lastStroke, petAgain;
     double stroke;
 
@@ -26,7 +25,6 @@ sealed partial class Cat
                 foreach (Forms.ToolStripMenuItem other in pets.DropDownItems)
                     other.Checked = other == item;
                 coat = key;
-                roaming = false;
                 Play("idle",300);
                 SyncPanel();
                 SaveOptions();
@@ -34,15 +32,25 @@ sealed partial class Cat
             choices.Add((key,label,item));
             pets.DropDownItems.Add(item);
         }
-        var walk = new Forms.ToolStripMenuItem("Самостоятельная прогулка")
-            { CheckOnClick=true, Checked=autonomous };
-        walk.CheckedChanged += (_, _) => { autonomous=walk.Checked; roaming=false; };
+        var modes = new Forms.ToolStripMenuItem("Поведение");
+        foreach (var (key,label) in new[] { ("hunter","Охотник"), ("companion","Спутник"),
+                                            ("free","Самостоятельный") })
+        {
+            var item = new Forms.ToolStripMenuItem(label);
+            item.Click += (_,_) => { SetMode(key); SyncPanel(); SaveOptions(); };
+            modeItems.Add((key,item));
+            modes.DropDownItems.Add(item);
+        }
+        SetMode(mode);
+        menu.Items.Add(modes);
+        menu.Items.Add("Курсор…", null, (_,_) => { ShowPanel(); SelectTab(2); });
+        revertItem = new Forms.ToolStripMenuItem("Вернуть стрелку Windows") { Visible=false };
+        revertItem.Click += (_,_) => ChangePointer("system");
+        menu.Items.Add(revertItem);
         var full = new Forms.ToolStripMenuItem("Скрывать в полноэкранном режиме")
             { CheckOnClick=true, Checked=hideFull };
         full.CheckedChanged += (_, _) => { hideFull=full.Checked; nextCheck=0; };
-        menu.Items.Add(walk);
         menu.Items.Add(full);
-        LinkSwitch(walk);
         LinkSwitch(full);
         menu.Items.Add(new Forms.ToolStripMenuItem("Гладить — Shift + движение мыши") { Enabled=false });
         menu.Items.Add(new Forms.ToolStripSeparator());
@@ -78,7 +86,7 @@ sealed partial class Cat
     bool Fullscreen(Pixel pos)
     {
         var handle=GetForegroundWindow();
-        if (handle==IntPtr.Zero || handle==hwnd || !GetWindowRect(handle,out var r)) return false;
+        if (handle==IntPtr.Zero || handle==hwnd || handle==panelHandle || !GetWindowRect(handle,out var r)) return false;
         var name=new StringBuilder(256);
         GetClassName(handle,name,name.Capacity);
         if (name.ToString() is "Progman" or "WorkerW" or "Shell_TrayWnd") return false;
@@ -99,7 +107,6 @@ sealed partial class Cat
                 image.Opacity=hide ? 0 : 1;
                 browser.CoreWebView2.IsMuted=hide;
                 timer.Interval=TimeSpan.FromMilliseconds(hide ? 200 : 16);
-                roaming=false;
                 if (!hide) { Play("idle",150); previous=0; pointer=pos; }
             }
         }

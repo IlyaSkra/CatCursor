@@ -10,6 +10,7 @@ window.onerror = (message, source, line, column) => {
 </script>
 <script>/*ORIGINAL*/</script>
 <script>/*ANIMALS*/</script>
+<script>/*WARDROBE*/</script>
 <script>/*SOUNDS*/</script>
 <script>/*AUDIO*/</script>
 <script>
@@ -18,39 +19,61 @@ const canvas = document.querySelector("canvas");
 const ctx = canvas.getContext("2d");
 CatRig.coat = "black";
 CatClips.animal = "cat";
-window.renderCat = data => {
-    const {name, ms, direction, coat} = data;
-    if (CatRig.coat !== coat) {
-        CatRig.coat = coat;
-        CatClips.animal = CatRig.animal;
-        if (!data.preview) mV.swap();
+let lastFit="";
+function measure(data,view) {
+    // Use a fixed phase per pose so the body can breathe and bob normally.
+    // Measurements are in fractions of the transparent desktop frame.
+    const scale=view.scale*(CatRig.ANIMALS[CatRig.animal].scale||1);
+    const out=[];
+    for (const side of [-1,1]) {
+        const yaw=side*Math.PI/2;
+        for (const name of ["idle","sit","pawLeft","pawRight","pawBoth"]) {
+            const clip=CatClips.clips[name];
+            const pose=clip.pose(clip.hit??0,yaw);
+            pose.root.yaw+=yaw;
+            const rig=CatRig.solve(pose);
+            let point;
+            if (clip.hit==null) {
+                point=CatRig.project(rig.head);
+                const axes=rig.headAxes;
+                const [a,b,c]=CatRig.DIM.skull;
+                point.x+=side*(Math.hypot(axes.x.x*a,axes.y.x*b,axes.z.x*c)+2);
+            } else {
+                const left=CatRig.project(rig.legFL.toe), right=CatRig.project(rig.legFR.toe);
+                point=name==="pawLeft" ? left : name==="pawRight" ? right :
+                    {x:(left.x+right.x)/2,y:(left.y+right.y)/2};
+            }
+            out.push((view.x+scale*point.x)/256,(view.y+scale*point.y)/256);
+        }
     }
-    const clip = CatClips.clips[name];
-    const phase = ms / (1000 * clip.duration);
-    const t = clip.loop ? phase % 1 : Math.min(1, phase);
-    const yaw = direction * Math.PI / 2;
-    const pose = clip.pose(t, yaw);
-    pose.root.yaw += yaw;
+    return out;
+}
+window.renderCat = data => {
+    const changed = CatRig.coat !== data.coat;
     ctx.clearRect(0, 0, 256, 256);
     ctx.save();
-    CatRig.draw(ctx, pose, {
-        x: 128, y: 201, scale: 1.55 * (CatRig.ANIMALS[CatRig.animal].scale || 1), coat,
+    const view = {
+        x: 128, y: 201, scale: data.hat ? 1.44 : 1.55,
         shadow: false, view: [0, 0, 256, 256]
-    });
+    };
+    const {clip,t} = Wardrobe.paint(ctx,data,view);
     ctx.restore();
-    if (!data.preview) {
-        try { react(data,clip,t); } catch (err) { console.warn(err); }
+    const fit=data.coat+"/"+data.hat;
+    if (fit!==lastFit) {
+        try {
+            window.chrome.webview.postMessage({fit,points:measure(data,view)});
+        } catch (err) {
+            // A pet with no matching rig still has the fallback offsets in Follow.cs.
+            console.warn(err);
+        }
+        lastFit=fit;
     }
-    return canvas.toDataURL("image/png");
-};
-window.petPortrait = coat => {
-    const saved = CatRig.coat;
     try {
-        return window.renderCat({name:"idle",ms:0,direction:-0.7,coat,preview:true});
-    } finally {
-        CatRig.coat = saved;
-        CatClips.animal = CatRig.animal;
-    }
+        if (changed) mV.swap();
+        react(data,clip,t);
+        mV.volume(data.volume);
+    } catch (err) { console.warn(err); }
+    return canvas.toDataURL("image/png");
 };
 try { mV.start(); } catch (err) { console.warn(err); }
 </script>

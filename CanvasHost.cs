@@ -46,6 +46,23 @@ sealed partial class Cat
             if (closed) return;
             var core = browser.CoreWebView2;
             core.Settings.AreHostObjectsAllowed = false;
+            core.Settings.IsWebMessageEnabled = true;
+            core.WebMessageReceived += (_, e) => {
+                using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+                var m = doc.RootElement;
+                string fit = ReadText(m,"fit");
+                if (closed || fit!=coat+"/"+profiles[coat].hat ||
+                    !m.TryGetProperty("points",out var points) || points.ValueKind!=JsonValueKind.Array ||
+                    points.GetArrayLength()!=20) return;
+                var values = new double[20];
+                int index=0;
+                foreach(var number in points.EnumerateArray()) {
+                    if (number.ValueKind!=JsonValueKind.Number || !number.TryGetDouble(out double value)
+                        || !double.IsFinite(value) || value is < -.5 or > 1.5) return;
+                    values[index++]=value;
+                }
+                landmarks[fit]=values;
+            };
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.NewWindowRequested += (_, e) => e.Handled = true;
@@ -70,7 +87,6 @@ sealed partial class Cat
                 stage = "Получение первого кадра";
                 ready = true;
                 lastAction = clock.ElapsedMilliseconds;
-                Dispatcher.InvokeAsync(LoadPortraits);
             };
             core.ProcessFailed += (_, e) => {
                 string reason = e.ProcessFailedKind.ToString();
@@ -79,6 +95,7 @@ sealed partial class Cat
             core.NavigateToString(Resource("Canvas.html")
                 .Replace("/*ORIGINAL*/",Resource("Original.js"))
                 .Replace("/*ANIMALS*/",Resource("Animals.js"))
+                .Replace("/*WARDROBE*/",Resource("Wardrobe.js"))
                 .Replace("/*SOUNDS*/",Resource("Voices.js"))
                 .Replace("/*AUDIO*/",Resource("Audio.js")));
             sent = clock.ElapsedMilliseconds;
@@ -95,7 +112,8 @@ sealed partial class Cat
         try
         {
             var state = JsonSerializer.Serialize(
-                new { name=pose, ms=now-started, direction, id=serial, sound, soft, coat });
+                new { name=pose, ms=now-started, direction, id=serial, sound, soft, coat,
+                    hat=profiles[coat].hat, neck=profiles[coat].neck, volume, settle, stalk=mode=="hunter" });
             var result = await browser.CoreWebView2.ExecuteScriptAsync(
                 "(() => { try { return window.bootError || window.renderCat(" + state +
                 "); } catch (err) { return String(err.stack || err); } })()");

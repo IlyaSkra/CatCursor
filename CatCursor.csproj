@@ -5,6 +5,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
+    <Version>5.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
@@ -13,5 +14,17 @@
     <EmbeddedResource Include="Animals.js" LogicalName="Animals.js" />
     <EmbeddedResource Include="Voices.js" LogicalName="Voices.js" />
     <EmbeddedResource Include="Audio.js" LogicalName="Audio.js" />
+    <EmbeddedResource Include="Wardrobe.js" LogicalName="Wardrobe.js" />
+    <EmbeddedResource Include="Room.html" LogicalName="Room.html" />
+    <EmbeddedResource Include="Room.js" LogicalName="Room.js" />
+    <EmbeddedResource Include="Room.css" LogicalName="Room.css" />
+    <EmbeddedResource Include="Window.png" LogicalName="Window.png" />
+    <EmbeddedResource Include="Paw.cur" LogicalName="Paw.cur" />
+    <EmbeddedResource Include="Yarn.cur" LogicalName="Yarn.cur" />
+    <EmbeddedResource Include="CursorArt/Mouse.png" LogicalName="Mouse.png" />
+    <EmbeddedResource Include="CursorArt/Fish.png" LogicalName="Fish.png" />
+    <EmbeddedResource Include="CursorArt/Bibata.cur" LogicalName="Bibata.cur" />
+    <None Update="CursorArt/LICENSE-Bibata.txt;CursorArt/SOURCES.md;CursorArt/left_ptr.svg;CursorArt/win_rg.build.toml"
+          CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 </Project>

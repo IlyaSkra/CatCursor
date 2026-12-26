@@ -11,8 +11,6 @@ using Forms = System.Windows.Forms;
 sealed partial class Cat : Window
 {
     int petSize = 128, SleepAfter = 12000;
-    // Eye height in the standing side view, relative to the full transparent frame.
-    const double EyeHeight = 0.47;
     int direction = -1, serial;
     bool sound = true, soft;
     string pose = "idle";
@@ -36,8 +34,15 @@ sealed partial class Cat : Window
     [STAThread]
     static void Main()
     {
-        try { new Application().Run(new Cat()); }
+        Cat? pet = null;
+        try { var app = new Application(); pet = new Cat(); app.Run(pet); }
         catch (Exception e) { MessageBox.Show(e.Message, "CatCursor"); }
+        finally
+        {
+            pet?.RestorePointer();
+            if (pet!=null && pet.backupArrow!=IntPtr.Zero)
+                MessageBox.Show(pet.pointerMessage, "CatCursor");
+        }
     }
 
     void Play(string name, int duration, bool quiet = false)
@@ -75,8 +80,8 @@ sealed partial class Cat : Window
         const int style = -20;
         SetWindowLong(hwnd, style, GetWindowLong(hwnd, style) | 0x20 | 0x80 | 0x08000000);
         pointer = Forms.Cursor.Position;
-        x = pointer.X + 20;
-        y = pointer.Y - Math.Round(petSize * VisualTreeHelper.GetDpi(this).DpiScaleY * EyeHeight);
+        x = pointer.X;
+        y = pointer.Y;
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Открыть CatCursor", null, (_, _) => ShowPanel());
         menu.Items.Add(new Forms.ToolStripSeparator());
@@ -115,57 +120,30 @@ sealed partial class Cat : Window
         int down = (GetAsyncKeyState(1) < 0 ? 1 : 0) | (GetAsyncKeyState(2) < 0 ? 2 : 0)
             | (GetAsyncKeyState(4) < 0 ? 4 : 0);
         int pressed = down & ~buttons;
-        bool press = pressed != 0;
+        bool inPanel = choosingFile || PointerInsidePanel(pos);
+        image.Opacity = inPanel ? 0 : 1;
+        bool press = pressed != 0 && !inPanel;
         buttons = down;
-        bool hold = PetGesture(pos,w,now,down);
-        if (pos != pointer || down != 0 || hold) roaming = false;
+        bool hold = !inPanel && PetGesture(pos,w,now,down);
+        if (press) strikeAt = pos;
         if (press && (down >= 3)) Play("pawBoth",520);
         else if (press) Play(pressed == 1 ? "pawLeft" : "pawRight",420);
         else if ((pose == "sleep" || pose == "lieDown") && pos != pointer) Play("wake",2800);
-        if (pos != pointer || down != 0 || hold) lastAction = now;
-        pointer = pos;
-
-        var area = Forms.Screen.FromPoint(pos).WorkingArea;
-        int tx = pos.X + 20 + w <= area.Right ? pos.X + 20 : pos.X - 20 - w;
-        int ty = pos.Y - (int)Math.Round(petSize * VisualTreeHelper.GetDpi(this).DpiScaleY * EyeHeight);
-        if (hold) { tx = (int)Math.Round(x); ty = (int)Math.Round(y); }
-        else if (autonomous && now >= until && now-lastAction >= 3000)
-        {
-            if (!roaming)
-            {
-                roaming = true;
-                roamStart = tx;
-                roamDistance = (tx + 2*w < area.Right ? 1 : -1) * w;
-            }
-            double progress = Math.Clamp((now-lastAction-3000)/2200.0,0,1);
-            tx = roamStart + (int)Math.Round(roamDistance * progress);
-        }
-        tx = Math.Clamp(tx, area.Left, Math.Max(area.Left, area.Right - w));
-        ty = Math.Clamp(ty, area.Top, Math.Max(area.Top, area.Bottom - w));
-        double dx = tx - x, dy = ty - y;
-        bool moving = dx * dx + dy * dy > 4;
-        if (Math.Abs(dx) > 2) direction = Math.Sign(dx);
-        double factor = moving ? 1 - Math.Exp(-(now - previous) / 85.0) : 1;
+        if (pos != pointer || down != 0 || hold || inPanel) lastAction = now;
+        FollowPointer(pos,w,now,hold,inPanel,press);
         previous = now;
-        x += dx * factor;
-        y += dy * factor;
+        pointer = pos;
         SetWindowPos(hwnd, IntPtr.Zero, (int)Math.Round(x), (int)Math.Round(y), 0, 0, 0x15);
-
-        if (now >= until)
-        {
-            long idle = now-lastAction;
-            string next = idle >= SleepAfter+2100 ? "sleep" : idle >= SleepAfter ? "lieDown" :
-                roaming && idle >= 5400 ? "sit" :
-                dx*dx + dy*dy > 10000 ? "run" : moving ? "walk" : "idle";
-            if (pose != next) { pose=next; started=now; serial++; }
-        }
         SendFrame(Math.Max(now,started));
     }
 
     protected override void OnClosed(EventArgs e)
     {
         closed = true;
+        FlushOptions();
+        RestorePointer();
         panel?.Close();
+        room?.Dispose();
         timer.Stop();
         browser.Dispose();
         tray?.ContextMenuStrip?.Dispose();
