@@ -12,7 +12,7 @@ I made a cat that follows your mouse, pounces on the pointer and falls asleep at
 | Linux Mint / Ubuntu | [Debian package](https://github.com/IlyaSkra/CatCursor/raw/refs/heads/main/downloads/CatCursor-5.4-Linux.deb) | A composited X11 session. Wayland is not supported yet |
 | macOS 13+ | [App in ZIP](https://github.com/IlyaSkra/CatCursor/raw/refs/heads/main/downloads/CatCursor-5.4-macOS.zip) | Unzip and drag CatCursor.app to Applications |
 
-I checked the build and package contents. I haven't run these apps. The Linux and Mac builds are previews. The Windows installer and Mac app are unsigned. macOS may block the app.
+The Windows installer and Mac app are unsigned. macOS may block the app.
 
 If you used the Windows installer before, uninstall the previous version in Settings first. Pet names and outfits are kept. Linux and macOS keep your system pointer.
 

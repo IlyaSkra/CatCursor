@@ -12,7 +12,7 @@
 | Linux Mint / Ubuntu | [Пакет .deb](https://github.com/IlyaSkra/CatCursor/raw/refs/heads/main/downloads/CatCursor-5.4-Linux.deb) | Сеанс X11 с композитным менеджером. Wayland пока не поддерживается |
 | macOS 13+ | [Приложение в ZIP](https://github.com/IlyaSkra/CatCursor/raw/refs/heads/main/downloads/CatCursor-5.4-macOS.zip) | Распакуй и перенеси CatCursor.app в «Программы» |
 
-Я проверил сборку и содержимое пакетов. Приложения не запускал. Linux и macOS пока предварительные. Установщик Windows и приложение Mac без цифровой подписи. macOS может заблокировать запуск.
+Установщик Windows и приложение Mac без цифровой подписи. macOS может заблокировать запуск.
 
 Если раньше ставил CatCursor через установщик, сначала удали прежнюю версию в параметрах Windows. Имена и наряды сохранятся. В Linux и macOS остаётся системная стрелка.
 
