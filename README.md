@@ -1,32 +1,30 @@
 # CatCursor 5.4
 
-**Русский** · [English](README.en.md)
+I made a cat that follows your mouse, pounces on the pointer and falls asleep at the edge of the screen. Six more pets are waiting on the windowsill.
 
-Я сделал кота, который ходит за мышью, ловит стрелку лапами и засыпает у края экрана. Если хочется кого-то другого, на подоконнике ждут ещё шесть питомцев.
+## Download
 
-## Скачать
-
-| Система | Файл | Что нужно |
+| System | File | Requirements |
 | --- | --- | --- |
-| Windows x64 | [Установщик · 6,4 МБ](https://github.com/IlyaSkra/CatCursor/raw/refs/heads/main/downloads/CatCursor-5.4-Windows-Lite.exe) | [.NET Desktop Runtime 8 x64](https://dotnet.microsoft.com/download/dotnet/8.0) и [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Linux Mint / Ubuntu | [Пакет .deb](https://github.com/IlyaSkra/CatCursor/raw/refs/heads/main/downloads/CatCursor-5.4-Linux.deb) | Сеанс X11 с композитным менеджером. Wayland пока не поддерживается |
-| macOS 13+ | [Приложение в ZIP](https://github.com/IlyaSkra/CatCursor/raw/refs/heads/main/downloads/CatCursor-5.4-macOS.zip) | Распакуй и перенеси CatCursor.app в «Программы» |
+| Windows x64 | [Installer · 6.4 MB](https://github.com/IlyaSkra/CatCursor/releases/download/v5.4.0/CatCursor-5.4-Windows-Lite.exe) | [.NET Desktop Runtime 8 x64](https://dotnet.microsoft.com/download/dotnet/8.0) and [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Linux Mint / Ubuntu | [Debian package](https://github.com/IlyaSkra/CatCursor/releases/download/v5.4.0/CatCursor-5.4-Linux.deb) | A composited X11 session. Wayland is not supported yet |
+| macOS 13+ | [App in ZIP](https://github.com/IlyaSkra/CatCursor/releases/download/v5.4.0/CatCursor-5.4-macOS.zip) | Unzip and drag CatCursor.app to Applications |
 
-Установщик Windows и приложение Mac без цифровой подписи. macOS может заблокировать запуск.
+The Windows installer and Mac app are unsigned. macOS may block the app.
 
-Если раньше ставил CatCursor через установщик, сначала удали прежнюю версию в параметрах Windows. Имена и наряды сохранятся. В Linux и macOS остаётся системная стрелка.
+If you used the Windows installer before, uninstall the previous version in Settings first. Pet names and outfits are kept. Linux and macOS keep your system pointer.
 
-## Что я изменил
+## What I changed
 
-- Добавил русский и английский интерфейс. По умолчанию язык берётся из системы. Изменить его можно в «Настройки → Язык».
-- Добавил ползунок видимости питомца. Звук ударов лап можно выключить отдельно от голоса и мурлыканья.
-- Сократил число кадров в покое. В Windows убрал отправку PNG, пока питомец скрыт за настройками.
-- После 5.2 добавил три характера, перенос мышью, прыжок из засады и сон у панели задач.
+- Added English and Russian. The app follows your system language by default. You can override it in **Settings → Language**.
+- Added a pet opacity slider and a separate switch for paw sounds. You can keep meows and purring on.
+- Reduced redraws while resting. On Windows I also stopped sending PNG frames while the settings window hides the pet.
+- Since 5.2 I've added three personalities, dragging, a hunting pounce and naps by the taskbar.
 
-## Как играть
+## How to play
 
-Проведи мышью по спинке с зажатым **Shift**, чтобы погладить питомца. Чтобы перенести его, удерживай **Shift** и тяни левой кнопкой. В режиме «Охотник» пробеги мышью по экрану и замри на секунду.
+Hold **Shift** and stroke your pet's back. Hold **Shift** and drag with the left mouse button to move your pet. In Hunter mode, move the mouse across the screen and stop for a second.
 
-В Windows крестик прячет окно в трей. Для выхода нажми правой кнопкой на значок рядом с часами и выбери «Выход». На Linux и Mac сверни окно, чтобы питомец остался на экране. Закрытие окна завершает программу.
+On Windows, closing the window sends the app to the system tray. Right-click the tray icon and choose **Quit** to exit. On Linux and Mac, minimize the window to keep your pet visible. Closing the window quits the app.
 
-[История версий](CHANGELOG.md) · [Сборка из исходников](BUILD.md) · [Источники курсоров](CursorArt/SOURCES.md) · [Сообщить о проблеме](https://github.com/IlyaSkra/CatCursor/issues/new)
+[Release notes](CHANGELOG.md) · [Build from source](BUILD.md) · [Cursor credits](CursorArt/SOURCES.md) · [Report a problem](https://github.com/IlyaSkra/CatCursor/issues/new)

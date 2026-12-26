@@ -1,16 +1,14 @@
 # CatCursor 5.4
 
-[Русский](README.md) · **English**
-
 I made a cat that follows your mouse, pounces on the pointer and falls asleep at the edge of the screen. Six more pets are waiting on the windowsill.
 
 ## Download
 
 | System | File | Requirements |
 | --- | --- | --- |
-| Windows x64 | [Installer · 6.4 MB](https://github.com/IlyaSkra/CatCursor/raw/refs/heads/main/downloads/CatCursor-5.4-Windows-Lite.exe) | [.NET Desktop Runtime 8 x64](https://dotnet.microsoft.com/download/dotnet/8.0) and [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Linux Mint / Ubuntu | [Debian package](https://github.com/IlyaSkra/CatCursor/raw/refs/heads/main/downloads/CatCursor-5.4-Linux.deb) | A composited X11 session. Wayland is not supported yet |
-| macOS 13+ | [App in ZIP](https://github.com/IlyaSkra/CatCursor/raw/refs/heads/main/downloads/CatCursor-5.4-macOS.zip) | Unzip and drag CatCursor.app to Applications |
+| Windows x64 | [Installer · 6.4 MB](https://github.com/IlyaSkra/CatCursor/releases/download/v5.4.0/CatCursor-5.4-Windows-Lite.exe) | [.NET Desktop Runtime 8 x64](https://dotnet.microsoft.com/download/dotnet/8.0) and [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Linux Mint / Ubuntu | [Debian package](https://github.com/IlyaSkra/CatCursor/releases/download/v5.4.0/CatCursor-5.4-Linux.deb) | A composited X11 session. Wayland is not supported yet |
+| macOS 13+ | [App in ZIP](https://github.com/IlyaSkra/CatCursor/releases/download/v5.4.0/CatCursor-5.4-macOS.zip) | Unzip and drag CatCursor.app to Applications |
 
 The Windows installer and Mac app are unsigned. macOS may block the app.
 
