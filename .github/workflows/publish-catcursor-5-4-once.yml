@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   publish:
-    if: github.repository == 'IlyaSkra/CatCursor' && github.event.before == '5291dafbe304d3f738cfe7a4ea83f68271eca1ab'
+    if: github.repository == 'IlyaSkra/CatCursor' && github.event.before == 'fc3513888d15b4e8e6a4ec9b3518359b367e00c8'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -20,7 +20,7 @@ jobs:
           set -euo pipefail
           files=(CatCursor-5.4-Windows-Lite.exe CatCursor-5.4-Linux.deb CatCursor-5.4-macOS.zip)
           for file in "${files[@]}" SHA256SUMS.txt; do
-            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/downloads/$file?ref=$SOURCE" > "$file"
+            curl --fail --silent --show-error --location --retry 3 --output "$file" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$SOURCE/downloads/$file"
           done
           sha256sum --check --strict SHA256SUMS.txt
           cat > notes.md <<'NOTES'
