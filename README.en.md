@@ -10,7 +10,9 @@ I made a cat that follows your mouse, pounces on the pointer and falls asleep at
 | Linux Mint / Ubuntu | [Debian package](https://github.com/IlyaSkra/CatCursor/releases/download/v5.4.0/CatCursor-5.4-Linux.deb) | A composited X11 session. Wayland is not supported yet |
 | macOS 13+ | [App in ZIP](https://github.com/IlyaSkra/CatCursor/releases/download/v5.4.0/CatCursor-5.4-macOS.zip) | Unzip and drag CatCursor.app to Applications |
 
-**VirusTotal** · [Windows (.exe)](https://www.virustotal.com/gui/file/50152b6e4de443963d9d59e1f9e9dabebeaee5c33d53cf5279a18891479bcc5c/detection) · [Linux (.deb)](https://www.virustotal.com/gui/file/7adc5f6d0914658b1252e874f26cb49a1beef361906edd876943b239bafe4a5f/detection) · [macOS (.zip)](https://www.virustotal.com/gui/file/3ec783fdb46f99a07ff6e206d570b5f81ed9a5f61e5ce33688d5f42326564199/detection)
+**VirusTotal reports** · [Windows Lite](https://www.virustotal.com/gui/file/50152b6e4de443963d9d59e1f9e9dabebeaee5c33d53cf5279a18891479bcc5c?nocache=1) · [Linux](https://www.virustotal.com/gui/file/7adc5f6d0914658b1252e874f26cb49a1beef361906edd876943b239bafe4a5f?nocache=1) · [macOS](https://www.virustotal.com/gui/file/3ec783fdb46f99a07ff6e206d570b5f81ed9a5f61e5ce33688d5f42326564199?nocache=1)
+
+Several antivirus engines flagged Windows Lite and the [full Windows Setup](https://www.virustotal.com/gui/file/ddeded0e7972bbf972f255cf33ee937de70b7fe96606cb7d922c092c5e306be6?nocache=1). I recommend holding off on both installers for now. Only Lite is included in this release.
 
 The Windows installer and Mac app are unsigned. macOS may block the app.
 
